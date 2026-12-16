@@ -1,9 +1,13 @@
 import { formatCurrency, formatDay, formatNumber } from "@/lib/format"
 
-export type ValueFormat = { kind: "number" } | { kind: "currency"; currency: string }
+export type ValueFormat =
+  | { kind: "number" }
+  | { kind: "currency"; currency: string; secondary?: { currency: string; rate: number } | null }
 
 export function formatValue(v: number, fmt: ValueFormat, compact = false) {
-  return fmt.kind === "currency" ? formatCurrency(v, fmt.currency, { compact }) : formatNumber(v, { compact })
+  if (fmt.kind !== "currency") return formatNumber(v, { compact })
+  const main = formatCurrency(v, fmt.currency, { compact })
+  return fmt.secondary ? `${main} (${formatCurrency(v * fmt.secondary.rate, fmt.secondary.currency, { compact })})` : main
 }
 
 export function formatAxisValue(v: number, fmt: ValueFormat) {

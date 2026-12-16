@@ -1,5 +1,6 @@
 import "server-only"
 import { addDays, format, parseISO } from "date-fns"
+import { env } from "@/lib/env"
 import type {
   DailyTraffic, DataSource, NewRevenueEntry, Range, RevenueEntry, Site, TrafficTotals,
 } from "./types"
@@ -98,7 +99,7 @@ function seededRevenue(): RevenueEntry[] {
           id: `rev-${site.id}-${plan.plan}-${billingDay}`,
           siteId: site.id,
           amount: subs * plan.price,
-          currency: "USD",
+          currency: env.baseCurrency,
           type: "subscription",
           planName: plan.plan,
           date: billingDay,
@@ -115,7 +116,7 @@ function seededRevenue(): RevenueEntry[] {
           id: `rev-${site.id}-ot-${date}-${i}`,
           siteId: site.id,
           amount: [49, 79, 99, 149, 199][Math.floor(rand(`${site.id}:ota:${date}:${i}`) * 5)],
-          currency: "USD",
+          currency: env.baseCurrency,
           type: "one_time",
           planName: ["Lifetime deal", "Template pack", "Setup service"][i % 3],
           date,

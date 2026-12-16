@@ -30,9 +30,11 @@ export function KpiCard({
   previous,
   hint,
   icon,
+  secondary,
 }: {
   label: string
   value: string
+  secondary?: string | null
   current: number
   previous: number
   hint?: React.ReactNode
@@ -45,6 +47,7 @@ export function KpiCard({
         <span className="[&_svg]:size-4 [&_svg]:opacity-70">{icon}</span>
       </div>
       <div className="mt-3 text-[28px] leading-none font-semibold tracking-tight">{value}</div>
+      {secondary && <div className="tabular mt-1.5 text-xs text-muted-foreground">({secondary})</div>}
       <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
         <Delta current={current} previous={previous} />
         <span>vs previous period</span>

@@ -162,3 +162,6 @@ language sql stable as $$
   order by 3 desc
   limit p_limit;
 $$;
+
+-- Let the Supabase API pick up new tables and functions right away.
+notify pgrst, 'reload schema';

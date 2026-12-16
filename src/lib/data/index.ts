@@ -1,6 +1,7 @@
 import "server-only"
 import { io } from "next/cache"
 import { env, isSupabaseConfigured } from "@/lib/env"
+import { describeFx, getFx, moneyDisplay, toBase, type Fx } from "@/lib/fx"
 import { eachDay, previousPeriod, type Period } from "@/lib/period"
 import { addDays, format, parseISO, subMonths } from "date-fns"
 import { createDemoSource } from "./demo-source"
@@ -68,30 +69,35 @@ export async function today() {
 }
 
 // ---------------------------------------------------------------------------
-// Revenue helpers
+// Revenue helpers (everything is converted to the base currency)
 // ---------------------------------------------------------------------------
 
-/** Sum entries in the base currency; other currencies are reported separately. */
-export function sumRevenue(entries: RevenueEntry[]) {
+function inBase(e: RevenueEntry, fx: Fx) {
+  return toBase(e.amount, e.currency, fx) ?? 0
+}
+
+/** Total in the base currency. Entries in currencies without a known rate are listed in `skipped`. */
+export function sumRevenue(entries: RevenueEntry[], fx: Fx) {
   let total = 0
-  const other = new Map<string, number>()
+  const skipped = new Set<string>()
   for (const e of entries) {
-    if (e.currency === baseCurrency) total += e.amount
-    else other.set(e.currency, (other.get(e.currency) ?? 0) + e.amount)
+    const v = toBase(e.amount, e.currency, fx)
+    if (v === null) skipped.add(e.currency)
+    else total += v
   }
-  return { total, other: [...other.entries()].map(([currency, amount]) => ({ currency, amount })) }
+  return { total, skipped: [...skipped] }
 }
 
 /**
- * MRR = subscription revenue (base currency) dated within one billing month
- * up to and including `day`, i.e. (day - 1 month, day]. Works whether you log
- * one entry per plan per month or one per customer payment.
+ * MRR = subscription revenue dated within one billing month up to and
+ * including `day`, i.e. (day - 1 month, day]. Works whether you log one entry
+ * per plan per month or one per customer payment.
  */
-function mrrAt(entries: RevenueEntry[], day: string, siteId?: string) {
+function mrrAt(entries: RevenueEntry[], day: string, fx: Fx, siteId?: string) {
   const start = format(subMonths(parseISO(day), 1), "yyyy-MM-dd")
   return entries
-    .filter((e) => e.type === "subscription" && e.currency === baseCurrency && e.date > start && e.date <= day && (!siteId || e.siteId === siteId))
-    .reduce((a, e) => a + e.amount, 0)
+    .filter((e) => e.type === "subscription" && e.date > start && e.date <= day && (!siteId || e.siteId === siteId))
+    .reduce((a, e) => a + inBase(e, fx), 0)
 }
 
 function inPeriod(e: RevenueEntry, p: Pick<Period, "from" | "to">) {
@@ -99,13 +105,12 @@ function inPeriod(e: RevenueEntry, p: Pick<Period, "from" | "to">) {
 }
 
 /** Running total per day, for a smooth "revenue over time" line. */
-function cumulativeRevenue(entries: RevenueEntry[], days: string[]) {
+function cumulativeRevenue(entries: RevenueEntry[], days: string[], fx: Fx) {
   const byDay = new Map<string, { subscription: number; oneTime: number }>()
   for (const e of entries) {
-    if (e.currency !== baseCurrency) continue
     const d = byDay.get(e.date) ?? { subscription: 0, oneTime: 0 }
-    if (e.type === "subscription") d.subscription += e.amount
-    else d.oneTime += e.amount
+    if (e.type === "subscription") d.subscription += inBase(e, fx)
+    else d.oneTime += inBase(e, fx)
     byDay.set(e.date, d)
   }
   let sub = 0
@@ -129,7 +134,8 @@ export async function getOverview(period: Period) {
   const prevRange = toRange(prev)
   const mrrFrom = format(subMonths(parseISO(prev.to), 1), "yyyy-MM-dd")
 
-  const [sites, totals, prevTotals, daily, visitors, prevVisitors, revenue] = await Promise.all([
+  const [fx, sites, totals, prevTotals, daily, visitors, prevVisitors, revenue] = await Promise.all([
+    getFx(),
     data.listSites(),
     data.trafficTotals(range),
     data.trafficTotals(prevRange),
@@ -163,7 +169,7 @@ export async function getOverview(period: Period) {
   const appCards = sites.map((site) => {
     const t = totals.find((x) => x.siteId === site.id)
     const pt = prevTotals.find((x) => x.siteId === site.id)
-    const siteRevenue = sumRevenue(periodRevenue.filter((e) => e.siteId === site.id)).total
+    const siteRevenue = sumRevenue(periodRevenue.filter((e) => e.siteId === site.id), fx).total
     return {
       site,
       pageviews: t?.pageviews ?? 0,
@@ -171,24 +177,28 @@ export async function getOverview(period: Period) {
       visitors: t?.visitors ?? 0,
       clicks: t?.clicks ?? 0,
       revenue: siteRevenue,
-      mrr: mrrAt(revenue, period.to, site.id),
+      mrr: mrrAt(revenue, period.to, fx, site.id),
       spark: trafficByDay.map((d) => ({ day: d.day as string, value: Number(d[site.id] ?? 0) })),
     }
   })
 
+  const cur$ = sumRevenue(periodRevenue, fx)
   return {
     sites,
+    money: moneyDisplay(fx),
+    fxNote: describeFx(fx),
+    skippedCurrencies: cur$.skipped,
     kpis: {
       pageviews: { value: cur.pageviews, previous: before.pageviews },
       visitors: { value: visitors, previous: prevVisitors },
       clicks: { value: cur.clicks, previous: before.clicks },
-      revenue: { value: sumRevenue(periodRevenue).total, previous: sumRevenue(prevRevenue).total, other: sumRevenue(periodRevenue).other },
-      mrr: { value: mrrAt(revenue, period.to), previous: mrrAt(revenue, prev.to) },
+      revenue: { value: cur$.total, previous: sumRevenue(prevRevenue, fx).total },
+      mrr: { value: mrrAt(revenue, period.to, fx), previous: mrrAt(revenue, prev.to, fx) },
     },
     trafficByDay,
-    revenueByDay: cumulativeRevenue(periodRevenue, days),
+    revenueByDay: cumulativeRevenue(periodRevenue, days, fx),
     revenueBySite: sites
-      .map((s) => ({ siteId: s.id, name: s.name, color: s.color, value: sumRevenue(periodRevenue.filter((e) => e.siteId === s.id)).total }))
+      .map((s) => ({ siteId: s.id, name: s.name, color: s.color, value: sumRevenue(periodRevenue.filter((e) => e.siteId === s.id), fx).total }))
       .sort((a, b) => b.value - a.value),
     appCards,
   }
@@ -207,7 +217,8 @@ export async function getSiteDetail(site: Site, period: Period) {
   const prevRange = toRange(prev)
   const mrrFrom = format(subMonths(parseISO(prev.to), 1), "yyyy-MM-dd")
 
-  const [daily, [totals], [prevTotals], pages, sources, events, revenue] = await Promise.all([
+  const [fx, daily, [totals], [prevTotals], pages, sources, events, revenue] = await Promise.all([
+    getFx(),
     data.trafficDaily(range, site.id),
     data.trafficTotals(range, site.id),
     data.trafficTotals(prevRange, site.id),
@@ -232,20 +243,18 @@ export async function getSiteDetail(site: Site, period: Period) {
   // Revenue by plan (base currency)
   const plans = new Map<string, { plan: string; subscription: number; oneTime: number; count: number }>()
   for (const e of periodRevenue) {
-    if (e.currency !== baseCurrency) continue
     const key = e.planName || (e.type === "subscription" ? "Subscription" : "One-time")
     const p = plans.get(key) ?? { plan: key, subscription: 0, oneTime: 0, count: 0 }
-    if (e.type === "subscription") p.subscription += e.amount
-    else p.oneTime += e.amount
+    if (e.type === "subscription") p.subscription += inBase(e, fx)
+    else p.oneTime += inBase(e, fx)
     p.count++
     plans.set(key, p)
   }
 
   const split = periodRevenue.reduce(
     (a, e) => {
-      if (e.currency !== baseCurrency) return a
-      if (e.type === "subscription") a.subscription += e.amount
-      else a.oneTime += e.amount
+      if (e.type === "subscription") a.subscription += inBase(e, fx)
+      else a.oneTime += inBase(e, fx)
       return a
     },
     { subscription: 0, oneTime: 0 },
@@ -253,18 +262,20 @@ export async function getSiteDetail(site: Site, period: Period) {
 
   return {
     site,
+    money: moneyDisplay(fx),
+    fxNote: describeFx(fx),
     kpis: {
       pageviews: { value: totals?.pageviews ?? 0, previous: prevTotals?.pageviews ?? 0 },
       visitors: { value: totals?.visitors ?? 0, previous: prevTotals?.visitors ?? 0 },
       clicks: { value: totals?.clicks ?? 0, previous: prevTotals?.clicks ?? 0 },
-      revenue: { value: sumRevenue(periodRevenue).total, previous: sumRevenue(prevRevenue).total, other: sumRevenue(periodRevenue).other },
-      mrr: { value: mrrAt(revenue, period.to), previous: mrrAt(revenue, prev.to) },
+      revenue: { value: sumRevenue(periodRevenue, fx).total, previous: sumRevenue(prevRevenue, fx).total },
+      mrr: { value: mrrAt(revenue, period.to, fx), previous: mrrAt(revenue, prev.to, fx) },
     },
     traffic,
     pages,
     sources,
     events,
-    revenueByDay: cumulativeRevenue(periodRevenue, days),
+    revenueByDay: cumulativeRevenue(periodRevenue, days, fx),
     plans: [...plans.values()].sort((a, b) => b.subscription + b.oneTime - (a.subscription + a.oneTime)),
     split,
     recentRevenue: periodRevenue.slice(0, 8),

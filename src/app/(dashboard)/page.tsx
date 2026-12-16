@@ -11,8 +11,9 @@ import { PageHeader } from "@/components/layout/page-header"
 import { PeriodPicker } from "@/components/period-picker"
 import { Button } from "@/components/ui/button"
 import { seriesVar } from "@/lib/colors"
-import { baseCurrency, getOverview, today } from "@/lib/data"
-import { formatCurrency, formatNumber } from "@/lib/format"
+import { getOverview, today } from "@/lib/data"
+import { formatMoney, formatSecondary } from "@/lib/money"
+import { formatNumber } from "@/lib/format"
 import { periodQuery, resolvePeriod, type SearchParams } from "@/lib/period"
 
 export default function OverviewPage({ searchParams }: PageProps<"/">) {
@@ -47,7 +48,10 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
   const period = resolvePeriod(await searchParams, await today())
   const data = await getOverview(period)
   const { kpis } = data
-  const money = (v: number) => formatCurrency(v, baseCurrency)
+  const m = data.money
+  const money = (v: number) => formatMoney(v, m)
+  const second = (v: number) => formatSecondary(v, m)
+  const currencyFormat = { kind: "currency", currency: m.base, secondary: m.secondary && m.secondaryRate ? { currency: m.secondary, rate: m.secondaryRate } : null } as const
   const query = periodQuery(period)
 
   if (data.sites.length === 0) {
@@ -65,7 +69,6 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
   }
 
   const siteSeries = data.sites.map((s) => ({ key: s.id, name: s.name, color: seriesVar(s.color) }))
-  const otherCurrencies = kpis.revenue.other.map((o) => formatCurrency(o.amount, o.currency)).join(" · ")
 
   return (
     <div className="space-y-6">
@@ -77,25 +80,26 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
           label="Revenue"
           icon={<WalletIcon />}
           value={money(kpis.revenue.value)}
+          secondary={second(kpis.revenue.value)}
           current={kpis.revenue.value}
           previous={kpis.revenue.previous}
-          hint={otherCurrencies ? `Plus ${otherCurrencies}` : undefined}
+          hint={data.skippedCurrencies.length ? `No rate for ${data.skippedCurrencies.join(", ")}, not counted` : undefined}
         />
-        <KpiCard label="MRR" icon={<RepeatIcon />} value={money(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
+        <KpiCard label="MRR" icon={<RepeatIcon />} value={money(kpis.mrr.value)} secondary={second(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-5">
         <Panel title="Traffic" description="Pageviews per day, by app" className="xl:col-span-3">
           <TrendChart data={data.trafficByDay} series={siteSeries} fill={siteSeries.length === 1} />
         </Panel>
-        <Panel title="Revenue" description={`Cumulative over the period, ${baseCurrency}`} className="xl:col-span-2">
+        <Panel title="Revenue" description={`Cumulative, in ${m.base} · ${data.fxNote}`} className="xl:col-span-2">
           <TrendChart
             data={data.revenueByDay}
             series={[
               { key: "total", name: "Total", color: "var(--series-1)" },
               { key: "subscription", name: "Subscriptions", color: "var(--series-3)" },
             ]}
-            format={{ kind: "currency", currency: baseCurrency }}
+            format={currencyFormat}
           />
         </Panel>
       </div>
@@ -107,18 +111,18 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.appCards.map((card) => (
-            <AppCard key={card.site.id} card={card} currency={baseCurrency} query={query} />
+            <AppCard key={card.site.id} card={card} money={m} query={query} />
           ))}
         </div>
       </div>
 
       {data.sites.length > 1 && (
-        <Panel title="Revenue by app" description={`${period.label}, ${baseCurrency}`}>
+        <Panel title="Revenue by app" description={`${period.label}, ${m.base}`}>
           <CategoryBarChart
             data={data.revenueBySite.map((r) => ({ name: r.name, value: r.value, color: seriesVar(r.color) }))}
             categoryKey="name"
             series={[{ key: "value", name: "Revenue", color: "var(--series-1)" }]}
-            format={{ kind: "currency", currency: baseCurrency }}
+            format={currencyFormat}
             height={200}
           />
         </Panel>

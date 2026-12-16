@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { seriesVar } from "@/lib/colors"
 import { baseCurrency, db, sumRevenue } from "@/lib/data"
+import { describeFx, getFx, moneyDisplay, toBase } from "@/lib/fx"
+import { formatMoneyBoth } from "@/lib/money"
 import { formatCurrency, formatDay } from "@/lib/format"
 import type { SearchParams } from "@/lib/period"
 import { cn } from "@/lib/utils"
@@ -38,12 +40,13 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
   const sp = await searchParams
   const siteFilter = typeof sp.site === "string" ? sp.site : undefined
   const show = Math.min(Math.max(Number(sp.show) || 50, 50), 1000)
-  const [sites, fetched] = await Promise.all([db().listSites(), db().listRevenue({ siteId: siteFilter, limit: show + 1 })])
+  const [sites, fetched, fx] = await Promise.all([db().listSites(), db().listRevenue({ siteId: siteFilter, limit: show + 1 }), getFx()])
   const hasMore = fetched.length > show
   const entries = fetched.slice(0, show)
   const moreHref = `/revenue?${new URLSearchParams({ ...(siteFilter ? { site: siteFilter } : {}), show: String(show + 50) })}`
   const siteById = new Map(sites.map((s) => [s.id, s]))
-  const { total } = sumRevenue(entries)
+  const { total } = sumRevenue(entries, fx)
+  const m = moneyDisplay(fx)
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
@@ -59,7 +62,7 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
 
       <Panel
         title="Entries"
-        description={`Latest ${entries.length} entries · ${formatCurrency(total, baseCurrency)} in ${baseCurrency}`}
+        description={`Latest ${entries.length} entries · ${formatMoneyBoth(total, m)} · ${describeFx(fx)}`}
       >
         <div className="mb-4 flex flex-wrap gap-1.5">
           <FilterChip href="/revenue" active={!siteFilter}>All sites</FilterChip>
@@ -101,7 +104,12 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
                     <TableCell>
                       <Badge variant="outline" className="font-normal">{e.type === "subscription" ? "Subscription" : "One-time"}</Badge>
                     </TableCell>
-                    <TableCell className="tabular text-right font-medium">{formatCurrency(e.amount, e.currency)}</TableCell>
+                    <TableCell className="tabular text-right">
+                      <div className="font-medium">{formatCurrency(e.amount, e.currency)}</div>
+                      {e.currency !== m.base && toBase(e.amount, e.currency, fx) !== null && (
+                        <div className="text-[11px] text-muted-foreground">≈ {formatCurrency(toBase(e.amount, e.currency, fx)!, m.base)}</div>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right">
                       <DeleteRevenueButton id={e.id} />
                     </TableCell>

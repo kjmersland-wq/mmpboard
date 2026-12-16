@@ -2,17 +2,18 @@ import Link from "next/link"
 import { ArrowUpRightIcon } from "lucide-react"
 import { Sparkline } from "@/components/charts/sparkline"
 import { seriesVar } from "@/lib/colors"
-import { formatCurrency, formatNumber } from "@/lib/format"
+import { formatNumber } from "@/lib/format"
 import type { Overview } from "@/lib/data"
+import { formatMoney, type MoneyDisplay } from "@/lib/money"
 import { Delta } from "./kpi-card"
 
-export function AppCard({ card, currency, query }: { card: Overview["appCards"][number]; currency: string; query: string }) {
+export function AppCard({ card, money, query }: { card: Overview["appCards"][number]; money: MoneyDisplay; query: string }) {
   const color = seriesVar(card.site.color)
   const stats = [
     { label: "Visitors", value: formatNumber(card.visitors, { compact: true }) },
     { label: "Clicks", value: formatNumber(card.clicks, { compact: true }) },
-    { label: "Revenue", value: formatCurrency(card.revenue, currency, { compact: true }) },
-    { label: "MRR", value: formatCurrency(card.mrr, currency, { compact: true }) },
+    { label: "Revenue", value: formatMoney(card.revenue, money, { compact: true }) },
+    { label: "MRR", value: formatMoney(card.mrr, money, { compact: true }) },
   ]
   return (
     <Link

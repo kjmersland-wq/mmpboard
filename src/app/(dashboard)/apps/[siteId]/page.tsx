@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { seriesVar } from "@/lib/colors"
-import { baseCurrency, db, getSiteDetail, today } from "@/lib/data"
+import { db, getSiteDetail, today } from "@/lib/data"
+import { formatMoney, formatSecondary, type MoneyDisplay } from "@/lib/money"
 import { formatCurrency, formatDay, formatNumber } from "@/lib/format"
 import { resolvePeriod, type SearchParams } from "@/lib/period"
 
@@ -47,8 +48,10 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
   const d = await getSiteDetail(site, period)
   const { kpis } = d
   const color = seriesVar(site.color)
-  const money = (v: number) => formatCurrency(v, baseCurrency)
-  const currency = { kind: "currency", currency: baseCurrency } as const
+  const m = d.money
+  const money = (v: number) => formatMoney(v, m)
+  const second = (v: number) => formatSecondary(v, m)
+  const currency = { kind: "currency", currency: m.base, secondary: m.secondary && m.secondaryRate ? { currency: m.secondary, rate: m.secondaryRate } : null } as const
   const reportHref = `/api/reports/traffic?site=${site.id}&from=${period.from}&to=${period.to}`
 
   return (
@@ -85,8 +88,8 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
           <KpiCard label="Pageviews" icon={<EyeIcon />} value={formatNumber(kpis.pageviews.value)} current={kpis.pageviews.value} previous={kpis.pageviews.previous} />
           <KpiCard label="Unique visitors" icon={<UsersIcon />} value={formatNumber(kpis.visitors.value)} current={kpis.visitors.value} previous={kpis.visitors.previous} />
           <KpiCard label="Clicks" icon={<MousePointerClickIcon />} value={formatNumber(kpis.clicks.value)} current={kpis.clicks.value} previous={kpis.clicks.previous} />
-          <KpiCard label="Revenue" icon={<WalletIcon />} value={money(kpis.revenue.value)} current={kpis.revenue.value} previous={kpis.revenue.previous} />
-          <KpiCard label="MRR" icon={<RepeatIcon />} value={money(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
+          <KpiCard label="Revenue" icon={<WalletIcon />} value={money(kpis.revenue.value)} secondary={second(kpis.revenue.value)} current={kpis.revenue.value} previous={kpis.revenue.previous} />
+          <KpiCard label="MRR" icon={<RepeatIcon />} value={money(kpis.mrr.value)} secondary={second(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
         </div>
 
         <Panel title="Traffic" description="Pageviews and unique visitors per day">
@@ -120,7 +123,7 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
         </div>
 
         <div className="grid gap-6 lg:grid-cols-5">
-          <Panel title="Revenue" description={`Cumulative over the period, ${baseCurrency}`} className="lg:col-span-3">
+          <Panel title="Revenue" description={`Cumulative, in ${m.base} · ${d.fxNote}`} className="lg:col-span-3">
             <TrendChart
               data={d.revenueByDay}
               series={[
@@ -132,7 +135,7 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
             />
           </Panel>
           <Panel title="Revenue mix" description="Subscriptions vs one-time" className="lg:col-span-2">
-            <RevenueSplit subscription={d.split.subscription} oneTime={d.split.oneTime} />
+            <RevenueSplit subscription={d.split.subscription} oneTime={d.split.oneTime} money={m} />
             <div className="mt-6 border-t pt-4">
               <div className="mb-2 text-xs font-medium text-muted-foreground">By plan</div>
               {d.plans.length === 0 ? (
@@ -156,7 +159,7 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
 
         <div className="grid gap-6 lg:grid-cols-2">
           {d.plans.length > 0 && (
-            <Panel title="Revenue by plan" description={`${baseCurrency}, split by type`}>
+            <Panel title="Revenue by plan" description={`${m.base}, split by type`}>
               <CategoryBarChart
                 data={d.plans}
                 categoryKey="plan"
@@ -228,7 +231,7 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
   )
 }
 
-function RevenueSplit({ subscription, oneTime }: { subscription: number; oneTime: number }) {
+function RevenueSplit({ subscription, oneTime, money }: { subscription: number; oneTime: number; money: MoneyDisplay }) {
   const total = subscription + oneTime
   const subPct = total ? (subscription / total) * 100 : 0
   const items = [
@@ -237,7 +240,8 @@ function RevenueSplit({ subscription, oneTime }: { subscription: number; oneTime
   ]
   return (
     <div>
-      <div className="text-2xl font-semibold tracking-tight">{formatCurrency(total, baseCurrency)}</div>
+      <div className="text-2xl font-semibold tracking-tight">{formatMoney(total, money)}</div>
+      {formatSecondary(total, money) && <div className="tabular mt-1 text-xs text-muted-foreground">({formatSecondary(total, money)})</div>}
       <div className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
         {total > 0 && items.map((i) => <div key={i.label} style={{ width: `${i.pct}%`, background: i.color }} className="first:rounded-l-full last:rounded-r-full" />)}
       </div>
@@ -249,7 +253,7 @@ function RevenueSplit({ subscription, oneTime }: { subscription: number; oneTime
               {i.label}
             </div>
             <div className="tabular mt-1 text-sm font-medium">
-              {formatCurrency(i.value, baseCurrency)} <span className="font-normal text-muted-foreground">· {i.pct.toFixed(0)}%</span>
+              {formatMoney(i.value, money)} <span className="font-normal text-muted-foreground">· {i.pct.toFixed(0)}%</span>
             </div>
           </div>
         ))}

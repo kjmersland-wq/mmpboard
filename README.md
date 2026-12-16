@@ -29,15 +29,22 @@ Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 | --- | --- |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The one account that can sign in. |
 | `AUTH_SECRET` | Signs the session cookie. At least 32 characters: `openssl rand -base64 48`. |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Database. The service role key is used only on the server. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Database. The key is used only on the server. The names set by the Vercel Supabase integration (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PROJECT_REF`, also with a custom prefix) work too. |
+| `POSTGRES_URL_NON_POOLING` | Optional. When present (the Vercel integration sets it), `npm run build` applies `supabase/schema.sql` automatically. |
 | `APP_TIMEZONE` | IANA time zone used to group events into days, e.g. `Europe/Oslo`. |
-| `BASE_CURRENCY` | Currency that totals, MRR and charts are shown in, e.g. `USD` or `NOK`. |
+| `BASE_CURRENCY` | Currency everything is converted to and shown in. Default `EUR`. |
+| `SECONDARY_CURRENCY` | Shown in parentheses next to totals. Default `NOK`, `none` to hide. |
+| `FX_RATES` | Optional fixed rates per 1 base unit, e.g. `NOK=11.6,USD=1.05`. Otherwise daily ECB rates are used. |
 
 ## Supabase setup
 
+**On Vercel with the Supabase integration** nothing else is needed: the variables are picked up automatically and the schema is applied on every build (it's idempotent). Check the build log for `[setup-db] Database schema is up to date`.
+
+**Otherwise:**
+
 1. Create a Supabase project.
-2. Open **SQL Editor**, paste [`supabase/schema.sql`](supabase/schema.sql) and run it. It creates the `sites`, `events` and `revenue` tables plus the aggregation functions the dashboard calls.
-3. Copy the project URL and the **service_role** key into `.env.local` (or your host's environment settings).
+2. Open **SQL Editor**, paste [`supabase/schema.sql`](supabase/schema.sql) and run it (or run `npm run db:setup` with `POSTGRES_URL_NON_POOLING` set). It creates the `sites`, `events` and `revenue` tables plus the aggregation functions the dashboard calls.
+3. Copy the project URL and the **service_role** (or secret) key into `.env.local` (or your host's environment settings).
 
 Row Level Security is enabled with no policies, so the public anon key can't read or write anything. All access goes through the server.
 
@@ -86,7 +93,7 @@ Every event is stored with `site_key`, type, path, referrer, timestamp and metad
 ## How numbers are calculated
 
 - **Unique visitors** are distinct visitor ids over the selected period.
-- **Revenue** is the sum of entries dated in the period, in `BASE_CURRENCY`. Entries in other currencies are kept and listed, but not converted.
+- **Revenue** is the sum of entries dated in the period. Every entry is converted to `BASE_CURRENCY` using the latest ECB reference rates (via the free [Frankfurter API](https://frankfurter.dev), refreshed hourly), and totals also show `SECONDARY_CURRENCY` in parentheses. The rate in use is shown under the revenue charts. Set `FX_RATES` to use fixed rates instead.
 - **MRR** is subscription revenue dated within one billing month up to the end of the period. Log monthly subscription payments (per plan or per customer) and MRR follows. For yearly plans, enter the monthly equivalent.
 - **Change** compares with the period of the same length right before. Full calendar months compare with the previous calendar month.
 

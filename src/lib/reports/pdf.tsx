@@ -2,6 +2,7 @@ import { Document, Page, Path, Rect, StyleSheet, Svg, Text, View, Line, G } from
 import { format } from "date-fns"
 import { seriesHex } from "@/lib/colors"
 import { formatCurrency, formatDay, formatNumber, formatPercent, percentChange } from "@/lib/format"
+import { formatSecondary } from "@/lib/money"
 import type { ReportData } from "./data"
 
 const C = {
@@ -61,11 +62,12 @@ function Delta({ current, previous }: { current: number; previous: number }) {
   )
 }
 
-function Kpi({ label, value, current, previous }: { label: string; value: string; current: number; previous: number }) {
+function Kpi({ label, value, current, previous, secondary }: { label: string; value: string; current: number; previous: number; secondary?: string | null }) {
   return (
     <View style={s.kpi}>
       <Text style={s.kpiLabel}>{label}</Text>
       <Text style={s.kpiValue}>{value}</Text>
+      {secondary ? <Text style={[s.kpiDelta, { color: C.muted }]}>({secondary})</Text> : null}
       <Delta current={current} previous={previous} />
     </View>
   )
@@ -266,8 +268,8 @@ function RevenueSections({ r, breakBefore }: { r: ReportData; breakBefore?: bool
   return (
     <>
       <View style={s.kpiRow} break={breakBefore}>
-        <Kpi label="Revenue" value={money(r.kpis.revenue.value)} current={r.kpis.revenue.value} previous={r.kpis.revenue.previous} />
-        <Kpi label="MRR" value={money(r.kpis.mrr.value)} current={r.kpis.mrr.value} previous={r.kpis.mrr.previous} />
+        <Kpi label="Revenue" value={money(r.kpis.revenue.value)} secondary={formatSecondary(r.kpis.revenue.value, r.money)} current={r.kpis.revenue.value} previous={r.kpis.revenue.previous} />
+        <Kpi label="MRR" value={money(r.kpis.mrr.value)} secondary={formatSecondary(r.kpis.mrr.value, r.money)} current={r.kpis.mrr.value} previous={r.kpis.mrr.previous} />
         <View style={s.kpi}>
           <Text style={s.kpiLabel}>Subscription share</Text>
           <Text style={s.kpiValue}>{total ? `${Math.round((r.split.subscription / total) * 100)}%` : "—"}</Text>
@@ -354,7 +356,7 @@ export function ReportDocument({ r }: { r: ReportData }) {
         {(r.type === "revenue" || r.type === "monthly") && <RevenueSections r={r} />}
 
         <View style={s.footer} fixed>
-          <Text>Generated {format(r.generatedAt, "MMM d, yyyy 'at' HH:mm")} · Amounts in {r.currency}</Text>
+          <Text>Generated {format(r.generatedAt, "MMM d, yyyy 'at' HH:mm")} · Amounts in {r.currency} ({r.fxNote})</Text>
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>

@@ -51,6 +51,8 @@ export async function buildReport(input: ReportInput) {
     scope,
     period,
     currency: baseCurrency,
+    money: overview.money,
+    fxNote: overview.fxNote,
     generatedAt: new Date(),
     demo: isDemoMode,
     kpis,
