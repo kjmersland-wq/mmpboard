@@ -90,7 +90,12 @@ def supabase_configured() -> bool:
 def polar_tokens() -> list[str]:
     """One or more organization access tokens, comma separated."""
     raw = ",".join(_candidates("POLAR_ACCESS_TOKEN", "POLAR_ACCESS_TOKENS"))
-    return [t.strip() for t in raw.split(",") if t.strip()]
+    seen: list[str] = []
+    for t in re.split(r"[,;\s]+", raw):
+        t = t.strip().strip("\"'")
+        if t and t not in seen:
+            seen.append(t)
+    return seen
 
 
 def polar_api_base() -> str:

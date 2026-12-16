@@ -16,22 +16,54 @@ class PolarError(RuntimeError):
     pass
 
 
+# Cloudflare in front of the Polar API rejects the default "Python-urllib" user agent.
+USER_AGENT = "mmp-board/1.0 (+https://mmpboard.com)"
+
+
+def _explain(code: int, body: str) -> str:
+    """A Norwegian explanation plus Polar's own error, so the real cause is visible in the UI."""
+    detail = ""
+    try:
+        data = json.loads(body)
+        if isinstance(data, dict):
+            detail = str(data.get("error_description") or data.get("detail") or data.get("error") or data.get("type") or "")
+    except ValueError:
+        detail = " ".join(body.split())[:160]
+    lower = (detail + body).lower()
+    if code == 401 or "invalid_token" in lower or "expired" in lower:
+        hint = "Polar godtar ikke tilgangsnøkkelen. Sjekk at hele tokenet er limt inn i POLAR_ACCESS_TOKEN, at det ikke er utløpt, og at det er laget på polar.sh (ikke sandbox, med mindre POLAR_SERVER=sandbox)."
+    elif "insufficient_scope" in lower or "scope" in lower:
+        hint = "Tokenet mangler tilgang. Lag et nytt med products:read, subscriptions:read og orders:read."
+    elif code == 403 and ("cloudflare" in lower or "error code" in lower or "<html" in lower):
+        hint = "Polar sin brannmur stoppet forespørselen."
+    elif code == 403:
+        hint = "Polar nektet tilgang. Sjekk at tokenet har products:read, subscriptions:read og orders:read."
+    else:
+        hint = "Polar svarte med en feil."
+    return f"{hint} (Polar: HTTP {code}{', ' + detail if detail else ''})"
+
+
 def _get(token: str, path: str, params: dict[str, Any]) -> dict:
     url = f"{config.polar_api_base()}/{path}?{urlencode(params, doseq=True)}"
     for attempt in range(4):
-        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
+        req = urllib.request.Request(
+            url,
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "User-Agent": USER_AGENT},
+        )
         try:
             with urllib.request.urlopen(req, timeout=30) as res:
                 return json.loads(res.read())
         except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < 3:
+            if e.code in (429, 502, 503, 504) and attempt < 3:
                 time.sleep(float(e.headers.get("Retry-After") or 2 * (attempt + 1)))
                 continue
-            detail = e.read().decode(errors="replace")[:300]
-            if e.code in (401, 403):
-                raise PolarError("Polar avviste tilgangsnøkkelen. Sjekk POLAR_ACCESS_TOKEN og at den har tilgang til products, subscriptions og orders.") from e
-            raise PolarError(f"Polar {path}: HTTP {e.code} {detail}") from e
-    raise PolarError(f"Polar {path}: for mange forespørsler")
+            raise PolarError(f"{path.rstrip('/')}: {_explain(e.code, e.read().decode(errors='replace')[:2000])}") from e
+        except urllib.error.URLError as e:
+            if attempt < 3:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise PolarError(f"Fikk ikke kontakt med Polar ({e.reason}).") from e
+    raise PolarError(f"{path.rstrip('/')}: Polar svarer ikke (for mange forespørsler).")
 
 
 def paginate(token: str, path: str, params: dict[str, Any] | None = None, limit: int = 100) -> Iterator[dict]:

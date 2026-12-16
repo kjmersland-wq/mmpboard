@@ -18,7 +18,7 @@ class handler(BaseHTTPRequestHandler):
         if not http.authorized(self):
             return
         result = run_sync()
-        http.send_json(self, 200 if result.get("ok") else 502, result)
+        http.send_json(self, 200, result)
 
     def do_GET(self):
         self._run()
