@@ -1,26 +1,128 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* Light theme */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius: 0.75rem;
+  --background: oklch(0.985 0.002 260);
+  --foreground: oklch(0.18 0.005 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.005 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.005 260);
+  --primary: oklch(0.2 0.006 260);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.962 0.003 260);
+  --secondary-foreground: oklch(0.22 0.006 260);
+  --muted: oklch(0.962 0.003 260);
+  --muted-foreground: oklch(0.5 0.01 260);
+  --accent: oklch(0.955 0.004 260);
+  --accent-foreground: oklch(0.2 0.006 260);
+  --destructive: oklch(0.577 0.215 27);
+  --border: oklch(0.915 0.004 260);
+  --input: oklch(0.9 0.004 260);
+  --ring: oklch(0.6 0.12 255);
+  --sidebar: oklch(0.975 0.002 260);
+
+  /* Chart chrome & categorical slots (validated palette, light steps) */
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-ink: #666666;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --positive: #006c10;
+  --negative: #c42b2c;
+}
+
+/* Dark theme (default) */
+.dark {
+  --background: oklch(0.135 0.004 260);
+  --foreground: oklch(0.95 0.003 260);
+  --card: oklch(0.17 0.004 260);
+  --card-foreground: oklch(0.95 0.003 260);
+  --popover: oklch(0.19 0.005 260);
+  --popover-foreground: oklch(0.95 0.003 260);
+  --primary: oklch(0.95 0.003 260);
+  --primary-foreground: oklch(0.17 0.004 260);
+  --secondary: oklch(0.22 0.005 260);
+  --secondary-foreground: oklch(0.95 0.003 260);
+  --muted: oklch(0.22 0.005 260);
+  --muted-foreground: oklch(0.66 0.01 260);
+  --accent: oklch(0.23 0.006 260);
+  --accent-foreground: oklch(0.95 0.003 260);
+  --destructive: oklch(0.65 0.2 25);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 11%);
+  --ring: oklch(0.62 0.13 255);
+  --sidebar: oklch(0.15 0.004 260);
+
+  --chart-grid: #2a2b2e;
+  --chart-axis: #474747;
+  --chart-ink: #9c9c9c;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --positive: #53c556;
+  --negative: #f07071;
 }
 
 @theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Recharts: no focus outline on click */
+.recharts-wrapper *:focus {
+  outline: none;
 }

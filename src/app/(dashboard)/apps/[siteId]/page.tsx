@@ -1,0 +1,259 @@
+import { Suspense } from "react"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { ArrowLeftIcon, EyeIcon, FileDownIcon, MousePointerClickIcon, RepeatIcon, UsersIcon, WalletIcon } from "lucide-react"
+import { CategoryBarChart } from "@/components/charts/bar-chart"
+import { BarList } from "@/components/charts/bar-list"
+import { TrendChart } from "@/components/charts/line-chart"
+import { KpiCard } from "@/components/dashboard/kpi-card"
+import { Panel } from "@/components/dashboard/panel"
+import { DashboardSkeleton } from "@/components/dashboard/skeletons"
+import { PageHeader } from "@/components/layout/page-header"
+import { PeriodPicker } from "@/components/period-picker"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { seriesVar } from "@/lib/colors"
+import { baseCurrency, db, getSiteDetail, today } from "@/lib/data"
+import { formatCurrency, formatDay, formatNumber } from "@/lib/format"
+import { resolvePeriod, type SearchParams } from "@/lib/period"
+
+export default function AppPage({ params, searchParams }: PageProps<"/apps/[siteId]">) {
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <AppDetail params={params} searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+function SourceLabel({ source }: { source: string }) {
+  if (source === "Direct") return <span className="text-muted-foreground">Direct / none</span>
+  if (!source.includes(".")) return <span>{source}</span>
+  return (
+    <span className="flex items-center gap-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`https://icons.duckduckgo.com/ip3/${source}.ico`} alt="" className="size-4 rounded-sm" loading="lazy" />
+      {source}
+    </span>
+  )
+}
+
+async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: string }>; searchParams: Promise<SearchParams> }) {
+  const [{ siteId }, sp] = await Promise.all([params, searchParams])
+  const site = await db().getSite(siteId)
+  if (!site) notFound()
+
+  const period = resolvePeriod(sp, await today())
+  const d = await getSiteDetail(site, period)
+  const { kpis } = d
+  const color = seriesVar(site.color)
+  const money = (v: number) => formatCurrency(v, baseCurrency)
+  const currency = { kind: "currency", currency: baseCurrency } as const
+  const reportHref = `/api/reports/traffic?site=${site.id}&from=${period.from}&to=${period.to}`
+
+  return (
+    <>
+      <PageHeader
+        eyebrow={
+          <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+            <ArrowLeftIcon className="size-3.5" /> Overview
+          </Link>
+        }
+        title={
+          <span className="flex items-center gap-3">
+            <span className="size-2.5 rounded-full" style={{ background: color }} />
+            {site.name}
+          </span>
+        }
+        description={`${site.domain ? `${site.domain} · ` : ""}${period.label}`}
+        actions={
+          <>
+            <Button variant="outline" size="sm" className="h-9" asChild>
+              <a href={reportHref}>
+                <FileDownIcon /> PDF
+              </a>
+            </Button>
+            <Suspense>
+              <PeriodPicker />
+            </Suspense>
+          </>
+        }
+      />
+
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+          <KpiCard label="Pageviews" icon={<EyeIcon />} value={formatNumber(kpis.pageviews.value)} current={kpis.pageviews.value} previous={kpis.pageviews.previous} />
+          <KpiCard label="Unique visitors" icon={<UsersIcon />} value={formatNumber(kpis.visitors.value)} current={kpis.visitors.value} previous={kpis.visitors.previous} />
+          <KpiCard label="Clicks" icon={<MousePointerClickIcon />} value={formatNumber(kpis.clicks.value)} current={kpis.clicks.value} previous={kpis.clicks.previous} />
+          <KpiCard label="Revenue" icon={<WalletIcon />} value={money(kpis.revenue.value)} current={kpis.revenue.value} previous={kpis.revenue.previous} />
+          <KpiCard label="MRR" icon={<RepeatIcon />} value={money(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
+        </div>
+
+        <Panel title="Traffic" description="Pageviews and unique visitors per day">
+          <TrendChart
+            data={d.traffic}
+            series={[
+              { key: "pageviews", name: "Pageviews", color: "var(--series-1)" },
+              { key: "visitors", name: "Unique visitors", color: "var(--series-2)" },
+            ]}
+            height={300}
+          />
+        </Panel>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Panel title="Top pages" description="Most viewed paths">
+            <BarList
+              rows={d.pages.map((p) => ({ key: p.path, label: <span className="font-mono text-[13px]">{p.path}</span>, value: p.pageviews, secondary: p.visitors }))}
+              valueLabel="Views"
+              secondaryLabel="Visitors"
+              color="var(--series-1)"
+            />
+          </Panel>
+          <Panel title="Sources" description="Where visitors come from">
+            <BarList
+              rows={d.sources.map((s) => ({ key: s.source, label: <SourceLabel source={s.source} />, value: s.pageviews, secondary: s.visitors }))}
+              valueLabel="Views"
+              secondaryLabel="Visitors"
+              color="var(--series-3)"
+            />
+          </Panel>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-5">
+          <Panel title="Revenue" description={`Cumulative over the period, ${baseCurrency}`} className="lg:col-span-3">
+            <TrendChart
+              data={d.revenueByDay}
+              series={[
+                { key: "total", name: "Total", color: "var(--series-1)" },
+                { key: "subscription", name: "Subscriptions", color: "var(--series-3)" },
+              ]}
+              format={currency}
+              height={260}
+            />
+          </Panel>
+          <Panel title="Revenue mix" description="Subscriptions vs one-time" className="lg:col-span-2">
+            <RevenueSplit subscription={d.split.subscription} oneTime={d.split.oneTime} />
+            <div className="mt-6 border-t pt-4">
+              <div className="mb-2 text-xs font-medium text-muted-foreground">By plan</div>
+              {d.plans.length === 0 ? (
+                <p className="py-4 text-sm text-muted-foreground">No revenue in this period.</p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {d.plans.map((p) => (
+                    <li key={p.plan} className="flex items-center justify-between text-sm">
+                      <span className="flex items-center gap-2">
+                        {p.plan}
+                        <span className="text-xs text-muted-foreground">×{p.count}</span>
+                      </span>
+                      <span className="tabular font-medium">{money(p.subscription + p.oneTime)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Panel>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          {d.plans.length > 0 && (
+            <Panel title="Revenue by plan" description={`${baseCurrency}, split by type`}>
+              <CategoryBarChart
+                data={d.plans}
+                categoryKey="plan"
+                series={[
+                  { key: "subscription", name: "Subscription", color: "var(--series-1)" },
+                  { key: "oneTime", name: "One-time", color: "var(--series-2)" },
+                ]}
+                format={currency}
+                height={240}
+              />
+            </Panel>
+          )}
+          <Panel title="Clicks & custom events" description="Most frequent interactions">
+            <BarList
+              rows={d.events.map((e) => ({
+                key: `${e.type}:${e.name}`,
+                label: (
+                  <span className="flex items-center gap-2">
+                    <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium uppercase">{e.type}</Badge>
+                    <span className="truncate">{e.name}</span>
+                  </span>
+                ),
+                value: e.total,
+              }))}
+              valueLabel="Count"
+              color="var(--series-7)"
+              empty="No clicks or custom events in this period."
+            />
+          </Panel>
+        </div>
+
+        <Panel
+          title="Recent revenue entries"
+          action={
+            <Button variant="ghost" size="sm" asChild>
+              <Link href={`/revenue?site=${site.id}`}>Manage</Link>
+            </Button>
+          }
+        >
+          {d.recentRevenue.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No entries in this period.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Plan</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {d.recentRevenue.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="text-muted-foreground">{formatDay(r.date, "long")}</TableCell>
+                    <TableCell>{r.planName ?? "—"}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-normal">{r.type === "subscription" ? "Subscription" : "One-time"}</Badge>
+                    </TableCell>
+                    <TableCell className="tabular text-right font-medium">{formatCurrency(r.amount, r.currency)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Panel>
+      </div>
+    </>
+  )
+}
+
+function RevenueSplit({ subscription, oneTime }: { subscription: number; oneTime: number }) {
+  const total = subscription + oneTime
+  const subPct = total ? (subscription / total) * 100 : 0
+  const items = [
+    { label: "Subscriptions", value: subscription, pct: subPct, color: "var(--series-1)" },
+    { label: "One-time", value: oneTime, pct: total ? 100 - subPct : 0, color: "var(--series-2)" },
+  ]
+  return (
+    <div>
+      <div className="text-2xl font-semibold tracking-tight">{formatCurrency(total, baseCurrency)}</div>
+      <div className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
+        {total > 0 && items.map((i) => <div key={i.label} style={{ width: `${i.pct}%`, background: i.color }} className="first:rounded-l-full last:rounded-r-full" />)}
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        {items.map((i) => (
+          <div key={i.label}>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="size-2 rounded-full" style={{ background: i.color }} />
+              {i.label}
+            </div>
+            <div className="tabular mt-1 text-sm font-medium">
+              {formatCurrency(i.value, baseCurrency)} <span className="font-normal text-muted-foreground">· {i.pct.toFixed(0)}%</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
