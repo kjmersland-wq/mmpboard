@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { requireUser } from "@/lib/auth"
 import { db, isDemoMode } from "@/lib/data"
+import { runPolarSync } from "@/lib/python"
 
 const schema = z.object({
   name: z.string().trim().min(1, "Gi nettstedet et navn").max(80),
@@ -35,4 +36,21 @@ export async function deleteSite(id: string) {
   await requireUser()
   await db().deleteSite(id)
   revalidatePath("/", "layout")
+}
+
+export async function setProductSite(productId: string, siteId: string | null) {
+  await requireUser()
+  await db().setPolarProductSite(productId, siteId)
+  revalidatePath("/", "layout")
+}
+
+export async function syncPolarNow(): Promise<{ ok: boolean; message: string }> {
+  await requireUser()
+  if (isDemoMode) return { ok: false, message: "Supabase må være koblet til før Polar-data kan lagres." }
+  const r = await runPolarSync()
+  revalidatePath("/", "layout")
+  if (!r.ok) return { ok: false, message: r.error }
+  if (!r.data.ok) return { ok: false, message: r.data.error ?? "Synkroniseringen feilet." }
+  const c = r.data.counts ?? {}
+  return { ok: true, message: `Hentet ${c.products ?? 0} produkter, ${c.subscriptions ?? 0} abonnementer og ${c.orders ?? 0} ordre.` }
 }

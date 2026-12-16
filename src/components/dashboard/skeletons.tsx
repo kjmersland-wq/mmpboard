@@ -40,3 +40,13 @@ export function DashboardSkeleton() {
     </div>
   )
 }
+
+export function KpiSkeleton() {
+  return (
+    <div className="rounded-xl border bg-card p-5">
+      <Skeleton className="h-4 w-20" />
+      <Skeleton className="mt-4 h-7 w-28" />
+      <Skeleton className="mt-4 h-3 w-24" />
+    </div>
+  )
+}

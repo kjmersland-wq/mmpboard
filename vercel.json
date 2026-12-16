@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/**/*.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/**,.next/**,src/**,public/**,scripts/**,supabase/**,**/__pycache__/**}"
+    }
+  },
+  "crons": [{ "path": "/api/mmp/polar_sync", "schedule": "0 4 * * *" }]
+}

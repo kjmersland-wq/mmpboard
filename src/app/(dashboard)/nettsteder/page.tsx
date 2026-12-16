@@ -1,12 +1,15 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { headers } from "next/headers"
 import { CopyButton } from "@/components/copy-button"
 import { Panel } from "@/components/dashboard/panel"
 import { PanelSkeleton } from "@/components/dashboard/skeletons"
 import { PageHeader } from "@/components/layout/page-header"
 import { seriesVar } from "@/lib/colors"
-import { db } from "@/lib/data"
+import { db, isDemoMode } from "@/lib/data"
+import { env, polarConfigured } from "@/lib/env"
+import { ProductSiteSelect, SyncButton } from "./polar-controls"
 import { DeleteSiteButton } from "./delete-site"
 import { SiteForm } from "./site-form"
 
@@ -20,9 +23,14 @@ export default function SitesPage() {
         <Panel title="Nytt nettsted" className="lg:sticky lg:top-8">
           <SiteForm />
         </Panel>
-        <Suspense fallback={<PanelSkeleton height={260} />}>
-          <SiteList />
-        </Suspense>
+        <div className="space-y-6">
+          <Suspense fallback={<PanelSkeleton height={260} />}>
+            <SiteList />
+          </Suspense>
+          <Suspense fallback={<PanelSkeleton height={160} />}>
+            <PolarSection />
+          </Suspense>
+        </div>
       </div>
     </>
   )
@@ -99,5 +107,65 @@ async function SiteList() {
         </Panel>
       ))}
     </div>
+  )
+}
+
+async function PolarSection() {
+  const data = db()
+  const [products, sites, state] = await Promise.all([data.listPolarProducts(), data.listSites(), data.getSyncState("polar")])
+  const configured = polarConfigured || isDemoMode
+
+  // Keep data fresh without relying on cron: sync in the background after the page is sent
+  // when the last sync is more than an hour old.
+
+  const active = products.filter((p) => !p.isArchived || p.siteId)
+  const status = state?.at
+    ? `${state.ok ? "Sist synkronisert" : "Siste forsøk feilet"} ${new Intl.DateTimeFormat("nb-NO", { timeZone: env.timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(state.at))}`
+    : "Ikke synkronisert ennå"
+
+  return (
+    <section id="polar" className="scroll-mt-8">
+      <Panel
+        title="Polar"
+        description={configured ? `Abonnementer og betalinger hentes automatisk · ${status}` : "Abonnementer og betalinger fra Polar"}
+        action={polarConfigured && !isDemoMode ? <SyncButton /> : undefined}
+      >
+        {!configured ? (
+          <p className="text-sm text-muted-foreground">
+            Legg inn <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-foreground">POLAR_ACCESS_TOKEN</code> i miljøvariablene i Vercel og kjør en ny deploy. Da hentes produkter, abonnementer og ordre automatisk hver time.{" "}
+            <Link href="/hjelp#polar" className="underline underline-offset-2">
+              Slik gjør du det
+            </Link>
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {state && !state.ok && state.error && (
+              <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs">{state.error}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Velg hvilken app hvert produkt hører til. Bare koblede produkter telles med i MRR, inntekter og rapporter.
+            </p>
+            {active.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Ingen produkter ennå. Trykk «Synk nå» for å hente dem fra Polar.</p>
+            ) : (
+              <ul className="divide-y rounded-lg border">
+                {active.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium">{p.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {p.isRecurring ? "Abonnement" : "Engangskjøp"}
+                        {p.isArchived ? " · arkivert" : ""}
+                      </div>
+                    </div>
+                    <ProductSiteSelect productId={p.id} siteId={p.siteId} sites={sites.map((s) => ({ id: s.id, name: s.name }))} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Panel>
+    </section>
   )
 }

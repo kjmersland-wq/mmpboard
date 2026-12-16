@@ -2,7 +2,7 @@ import "server-only"
 import { addDays, format, parseISO } from "date-fns"
 import { env } from "@/lib/env"
 import type {
-  DailyTraffic, DataSource, NewRevenueEntry, Range, RevenueEntry, Site, TrafficTotals,
+  DailyTraffic, DataSource, PolarProduct, NewRevenueEntry, Range, RevenueEntry, Site, TrafficTotals,
 } from "./types"
 
 /**
@@ -15,6 +15,16 @@ const SITES: Site[] = [
   { id: "demo-atlas", name: "Atlas Notes", domain: "atlasnotes.app", siteKey: "mmp_demo_atlas", color: 1, createdAt: "2026-01-04T09:00:00Z" },
   { id: "demo-pulse", name: "Pulse Forms", domain: "pulseforms.io", siteKey: "mmp_demo_pulse", color: 2, createdAt: "2026-02-11T09:00:00Z" },
   { id: "demo-ledger", name: "Ledgerly", domain: "ledgerly.co", siteKey: "mmp_demo_ledger", color: 3, createdAt: "2026-04-20T09:00:00Z" },
+]
+
+/** Same products as the Python demo data (mmp_analytics/demo.py). */
+const DEMO_POLAR: PolarProduct[] = [
+  { id: "prod_atlas_pro", name: "Pro", isRecurring: true, isArchived: false, siteId: "demo-atlas" },
+  { id: "prod_atlas_team", name: "Team", isRecurring: true, isArchived: false, siteId: "demo-atlas" },
+  { id: "prod_atlas_year", name: "Pro årlig", isRecurring: true, isArchived: false, siteId: "demo-atlas" },
+  { id: "prod_pulse_starter", name: "Starter", isRecurring: true, isArchived: false, siteId: "demo-pulse" },
+  { id: "prod_pulse_business", name: "Business", isRecurring: true, isArchived: false, siteId: "demo-pulse" },
+  { id: "prod_ledger_solo", name: "Solo", isRecurring: true, isArchived: false, siteId: "demo-ledger" },
 ]
 
 const PROFILE: Record<string, { base: number; growth: number; clickRate: number; pages: [string, number][]; sources: [string, number][]; events: [string, number][] }> = {
@@ -104,6 +114,7 @@ function seededRevenue(): RevenueEntry[] {
           planName: plan.plan,
           date: billingDay,
           createdAt: `${billingDay}T08:00:00Z`,
+          source: "manual",
         })
       }
       // A few one-time purchases each month
@@ -121,6 +132,7 @@ function seededRevenue(): RevenueEntry[] {
           planName: ["Livstidstilgang", "Malpakke", "Oppsettstjeneste"][i % 3],
           date,
           createdAt: `${date}T12:00:00Z`,
+          source: "manual",
         })
       }
     }
@@ -128,12 +140,12 @@ function seededRevenue(): RevenueEntry[] {
   return entries
 }
 
-type DemoState = { sites: Site[]; revenue: RevenueEntry[]; events: number }
+type DemoState = { sites: Site[]; revenue: RevenueEntry[]; events: number; polar: PolarProduct[] }
 const globalForDemo = globalThis as unknown as { __mmpDemo?: DemoState }
 
 function state(): DemoState {
   if (!globalForDemo.__mmpDemo) {
-    globalForDemo.__mmpDemo = { sites: [...SITES], revenue: seededRevenue(), events: 0 }
+    globalForDemo.__mmpDemo = { sites: [...SITES], revenue: seededRevenue(), events: 0, polar: DEMO_POLAR.map((p) => ({ ...p })) }
   }
   return globalForDemo.__mmpDemo
 }
@@ -224,13 +236,22 @@ export function createDemoSource(): DataSource {
       return limit ? rows.slice(0, limit) : rows
     },
     async createRevenue(entry: NewRevenueEntry) {
-      const row: RevenueEntry = { ...entry, id: crypto.randomUUID(), createdAt: new Date().toISOString() }
+      const row: RevenueEntry = { ...entry, id: crypto.randomUUID(), createdAt: new Date().toISOString(), source: "manual" }
       state().revenue.push(row)
       return row
     },
     async deleteRevenue(id) {
       const s = state()
       s.revenue = s.revenue.filter((r) => r.id !== id)
+    },
+
+    async listPolarProducts() { return state().polar },
+    async setPolarProductSite(productId, siteId) {
+      const p = state().polar.find((x) => x.id === productId)
+      if (p) p.siteId = siteId
+    },
+    async getSyncState() {
+      return { ok: true, at: new Date(Date.now() - 12 * 60_000).toISOString(), counts: { products: DEMO_POLAR.length, subscriptions: 0, orders: 0 } }
     },
   }
   return source

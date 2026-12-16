@@ -40,6 +40,7 @@
   --series-8: #ec4647;
   --positive: #006c10;
   --negative: #c42b2c;
+  --warning: #9a5b00;
 }
 
 /* Dark theme (default) */
@@ -77,6 +78,7 @@
   --series-8: #eb6263;
   --positive: #53c556;
   --negative: #f07071;
+  --warning: #e0a03a;
 }
 
 @theme inline {
@@ -107,6 +109,7 @@
   --color-sidebar: var(--sidebar);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
+  --color-warning: var(--warning);
 }
 
 @layer base {

@@ -93,10 +93,10 @@ export function sumRevenue(entries: RevenueEntry[], fx: Fx) {
  * including `day`, i.e. (day - 1 month, day]. Works whether you log one entry
  * per plan per month or one per customer payment.
  */
-function mrrAt(entries: RevenueEntry[], day: string, fx: Fx, siteId?: string) {
+function mrrAt(entries: RevenueEntry[], day: string, fx: Fx, siteId?: string, source?: RevenueEntry["source"]) {
   const start = format(subMonths(parseISO(day), 1), "yyyy-MM-dd")
   return entries
-    .filter((e) => e.type === "subscription" && e.date > start && e.date <= day && (!siteId || e.siteId === siteId))
+    .filter((e) => e.type === "subscription" && e.date > start && e.date <= day && (!siteId || e.siteId === siteId) && (!source || e.source === source))
     .reduce((a, e) => a + inBase(e, fx), 0)
 }
 
@@ -182,9 +182,18 @@ export async function getOverview(period: Period) {
     }
   })
 
+  const totalByDay = new Map<string, { pageviews: number; visitors: number }>()
+  for (const r of daily) {
+    const t = totalByDay.get(r.day) ?? { pageviews: 0, visitors: 0 }
+    t.pageviews += r.pageviews
+    t.visitors += r.visitors
+    totalByDay.set(r.day, t)
+  }
+
   const cur$ = sumRevenue(periodRevenue, fx)
   return {
     sites,
+    fx,
     money: moneyDisplay(fx),
     fxNote: describeFx(fx),
     skippedCurrencies: cur$.skipped,
@@ -195,6 +204,9 @@ export async function getOverview(period: Period) {
       revenue: { value: cur$.total, previous: sumRevenue(prevRevenue, fx).total },
       mrr: { value: mrrAt(revenue, period.to, fx), previous: mrrAt(revenue, prev.to, fx) },
     },
+    /** MRR from manually entered revenue only, added to the Polar MRR computed in Python. */
+    mrrManual: { value: mrrAt(revenue, period.to, fx, undefined, "manual"), previous: mrrAt(revenue, prev.to, fx, undefined, "manual") },
+    trafficTotals: days.map((day) => ({ day, pageviews: totalByDay.get(day)?.pageviews ?? 0, visitors: totalByDay.get(day)?.visitors ?? 0 })),
     trafficByDay,
     revenueByDay: cumulativeRevenue(periodRevenue, days, fx),
     revenueBySite: sites
@@ -262,6 +274,7 @@ export async function getSiteDetail(site: Site, period: Period) {
 
   return {
     site,
+    fx,
     money: moneyDisplay(fx),
     fxNote: describeFx(fx),
     kpis: {
@@ -271,6 +284,7 @@ export async function getSiteDetail(site: Site, period: Period) {
       revenue: { value: sumRevenue(periodRevenue, fx).total, previous: sumRevenue(prevRevenue, fx).total },
       mrr: { value: mrrAt(revenue, period.to, fx), previous: mrrAt(revenue, prev.to, fx) },
     },
+    mrrManual: { value: mrrAt(revenue, period.to, fx, undefined, "manual"), previous: mrrAt(revenue, prev.to, fx, undefined, "manual") },
     traffic,
     pages,
     sources,

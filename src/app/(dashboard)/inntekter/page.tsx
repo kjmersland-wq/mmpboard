@@ -100,7 +100,12 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
                         {site?.name ?? "Ukjent"}
                       </span>
                     </TableCell>
-                    <TableCell>{e.planName ?? <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        {e.planName ?? <span className="text-muted-foreground">—</span>}
+                        {e.source === "polar" && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Polar</Badge>}
+                      </span>
+                    </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="font-normal">{e.type === "subscription" ? "Abonnement" : "Engangskjøp"}</Badge>
                     </TableCell>
@@ -111,7 +116,7 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <DeleteRevenueButton id={e.id} />
+                      {e.source === "manual" && <DeleteRevenueButton id={e.id} />}
                     </TableCell>
                   </TableRow>
                 )

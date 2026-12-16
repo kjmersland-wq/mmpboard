@@ -14,6 +14,8 @@ const SECTIONS = [
   { id: "sporing", title: "Sporing av nettsteder" },
   { id: "klikk-hendelser", title: "Klikk og hendelser" },
   { id: "inntekter", title: "Inntekter" },
+  { id: "polar", title: "Polar og abonnementer" },
+  { id: "innsikt", title: "Beregninger og innsikt" },
   { id: "valuta", title: "Valuta og kurser" },
   { id: "rapporter", title: "PDF-rapporter" },
   { id: "personvern", title: "Personvern" },
@@ -109,7 +111,7 @@ export default function HelpPage() {
               <Term name="Klikk">Klikk på knapper og lenker du har merket for sporing, pluss klikk på lenker til andre nettsteder.</Term>
               <Term name="Inntekter">Summen av alle inntektsposter med dato i perioden, omregnet til hovedvalutaen.</Term>
               <Term name="MRR (per måned)">
-                Månedlig gjentakende inntekt (Monthly Recurring Revenue). Det er summen av abonnementsinntekter fra den siste måneden før slutten av perioden. Engangskjøp er ikke med.
+                Månedlig gjentakende inntekt (Monthly Recurring Revenue). Med Polar tilkoblet regnes den ut fra de faktiske abonnementene som betaler ved slutten av perioden, der årsabonnementer deles på 12. Manuelle abonnementsposter fra den siste måneden legges til. Uten Polar er det summen av abonnementsinntekter fra den siste måneden. Engangskjøp er aldri med.
               </Term>
               <Term name="Endring">
                 Prosent opp eller ned sammenlignet med forrige periode av samme lengde. Grønt betyr økning, rødt betyr nedgang. «Ny» betyr at det ikke fantes tall i forrige periode.
@@ -204,6 +206,48 @@ export default function HelpPage() {
             <p>Feil post? Hold musen over raden i listen og klikk på søppelbøtta for å slette den.</p>
           </Section>
 
+          <Section id="polar" title="Polar og abonnementer">
+            <p>
+              MMP Board henter produkter, abonnementer og ordre direkte fra Polar. Betalinger fra Polar dukker opp under Inntekter merket «Polar», og du slipper å føre dem inn for hånd.
+            </p>
+            <ol className="list-decimal space-y-2 pl-5">
+              <li>
+                I Polar: åpne <C>Settings</C>, bla ned til <C>Developers</C> og trykk «New Token». Gi det lesetilgang til <C>products:read</C>, <C>subscriptions:read</C> og <C>orders:read</C>.
+              </li>
+              <li>
+                I Vercel: legg inn tokenet som <C>POLAR_ACCESS_TOKEN</C> (Production) og kjør en ny deploy. Har du flere Polar-organisasjoner, legg tokenene i <C>POLAR_ACCESS_TOKENS</C>, skilt med komma.
+              </li>
+              <li>
+                I MMP Board: åpne <Link href="/nettsteder#polar" className="underline underline-offset-2">Nettsteder og sporing</Link>, trykk «Synk nå» og velg hvilken app hvert produkt hører til. Bare koblede produkter telles med.
+              </li>
+            </ol>
+            <p>
+              Etter det oppdateres dataene av seg selv. Det skjer i bakgrunnen når du åpner MMP Board og det er over en time siden sist, og i tillegg én gang i døgnet om natten.
+            </p>
+            <p>
+              Refusjoner trekkes fra automatisk. Bruker du Polar sitt testmiljø, sett <C>POLAR_SERVER=sandbox</C>.
+            </p>
+          </Section>
+
+          <Section id="innsikt" title="Beregninger og innsikt">
+            <p>
+              Abonnementstallene regnes ut i Python (mappen <C>mmp_analytics</C>), som kjører som egne funksjoner i Vercel. Panelet «Abonnementer» på oversikten og app-sidene viser:
+            </p>
+            <dl>
+              <Term name="Betalende abonnenter">Abonnementer som er aktive og betaler ved slutten av perioden. Prøveperioder er ikke med.</Term>
+              <Term name="Nye og avsluttet">Abonnementer som startet eller ble avsluttet i perioden, med hvor mye MRR de la til eller tok bort.</Term>
+              <Term name="Churn per måned">Andelen betalende abonnenter som slutter, regnet om til en måned. Under 3–5 % regnes som bra for små SaaS-produkter.</Term>
+              <Term name="ARPU">Gjennomsnittlig inntekt per betalende kunde per måned (MRR delt på antall abonnenter).</Term>
+              <Term name="LTV">Hva en kunde er verdt i snitt over hele kundeforholdet: ARPU delt på månedlig churn.</Term>
+              <Term name="Prøveperioder">Hvor mange som prøver nå, hvor mange som går ut de neste 7 dagene, og hvor stor andel av prøveperiodene som endte som betalende.</Term>
+              <Term name="Mislykkede betalinger">Abonnementer der betalingen har feilet (past due). Polar prøver igjen, men det kan lønne seg å kontakte kunden.</Term>
+              <Term name="Prognose">MRR de neste tre månedene, beregnet med en rett linje gjennom de siste seks månedene. Vises som stiplede søyler.</Term>
+              <Term name="Innsikt">
+                Automatiske funn: høy churn, varslede oppsigelser, vekst eller fall i trafikken per uke, og dager med uvanlig mye eller lite trafikk. Uvanlige dager finnes ved å sammenligne med samme ukedag, slik at vanlige helgedipper ikke slår ut.
+              </Term>
+            </dl>
+          </Section>
+
           <Section id="valuta" title="Valuta og kurser">
             <p>
               Alle beløp regnes om til <strong>{env.baseCurrency}</strong>
@@ -253,6 +297,8 @@ export default function HelpPage() {
               <Term name="ADMIN_EMAIL og ADMIN_PASSWORD">E-postadressen og passordet du logger inn med.</Term>
               <Term name="AUTH_SECRET">En lang, tilfeldig tekst som sikrer innloggingen. Endrer du den, blir du logget ut.</Term>
               <Term name="SUPABASE_*">Koblingen til databasen. Settes automatisk av Supabase-integrasjonen i Vercel.</Term>
+              <Term name="POLAR_ACCESS_TOKEN">Tilgangen til Polar. Se avsnittet om Polar over.</Term>
+              <Term name="CRON_SECRET">Valgfritt. Beskytter den nattlige synkroniseringen. Vercel sender den med automatisk.</Term>
               <Term name="BASE_CURRENCY">Hovedvalutaen alt regnes om til. Nå: {env.baseCurrency}.</Term>
               <Term name="SECONDARY_CURRENCY">Valutaen i parentes. Nå: {env.secondaryCurrency ?? "ingen"}. Sett til <C>none</C> for å skjule den.</Term>
               <Term name="FX_RATES">Valgfritt. Faste kurser i stedet for dagskurs, for eksempel <C>NOK=11.6,USD=1.05</C>.</Term>

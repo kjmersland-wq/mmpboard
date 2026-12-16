@@ -54,6 +54,23 @@ export interface RevenueEntry {
   planName: string | null
   date: string // yyyy-MM-dd
   createdAt: string
+  /** "manual" = added in the app, "polar" = a paid order synced from Polar */
+  source: "manual" | "polar"
+}
+
+export interface PolarProduct {
+  id: string
+  name: string
+  isRecurring: boolean
+  isArchived: boolean
+  siteId: string | null
+}
+
+export interface SyncState {
+  ok: boolean
+  at?: string
+  error?: string
+  counts?: { products: number; subscriptions: number; orders: number }
 }
 
 export interface NewRevenueEntry {
@@ -107,4 +124,8 @@ export interface DataSource {
   listRevenue(opts: { fromDay?: string; toDay?: string; siteId?: string; limit?: number }): Promise<RevenueEntry[]>
   createRevenue(entry: NewRevenueEntry): Promise<RevenueEntry>
   deleteRevenue(id: string): Promise<void>
+
+  listPolarProducts(): Promise<PolarProduct[]>
+  setPolarProductSite(productId: string, siteId: string | null): Promise<void>
+  getSyncState(key: string): Promise<SyncState | null>
 }

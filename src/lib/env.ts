@@ -107,6 +107,9 @@ export const env = {
   fxRates: clean(process.env.FX_RATES),
 }
 
+/** Polar organization access token(s), comma separated when there are several organizations. */
+export const polarConfigured = candidates("POLAR_ACCESS_TOKEN", "POLAR_ACCESS_TOKENS").length > 0
+
 export const isSupabaseConfigured = Boolean(env.supabaseUrl && env.supabaseServiceKey)
 
 /** Set when Supabase variables are present but unusable, so the UI can say why it shows demo data. */

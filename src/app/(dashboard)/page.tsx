@@ -6,7 +6,8 @@ import { TrendChart } from "@/components/charts/line-chart"
 import { AppCard } from "@/components/dashboard/app-card"
 import { KpiCard } from "@/components/dashboard/kpi-card"
 import { Panel } from "@/components/dashboard/panel"
-import { DashboardSkeleton } from "@/components/dashboard/skeletons"
+import { DashboardSkeleton, KpiSkeleton, PanelSkeleton } from "@/components/dashboard/skeletons"
+import { MrrKpi, SubscriptionsAsync } from "@/components/dashboard/subscriptions"
 import { PageHeader } from "@/components/layout/page-header"
 import { PeriodPicker } from "@/components/period-picker"
 import { Button } from "@/components/ui/button"
@@ -14,6 +15,7 @@ import { seriesVar } from "@/lib/colors"
 import { getOverview, today } from "@/lib/data"
 import { formatMoney, formatSecondary } from "@/lib/money"
 import { formatNumber } from "@/lib/format"
+import { getSubscriptionAnalytics } from "@/lib/python"
 import { periodQuery, resolvePeriod, type SearchParams } from "@/lib/period"
 
 export default function OverviewPage({ searchParams }: PageProps<"/">) {
@@ -53,6 +55,8 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
   const second = (v: number) => formatSecondary(v, m)
   const currencyFormat = { kind: "currency", currency: m.base, secondary: m.secondary && m.secondaryRate ? { currency: m.secondary, rate: m.secondaryRate } : null } as const
   const query = periodQuery(period)
+  // Started here, awaited inside Suspense so the rest of the page doesn't wait for Python.
+  const analytics = getSubscriptionAnalytics({ period, fx: data.fx, traffic: data.trafficTotals })
 
   if (data.sites.length === 0) {
     return (
@@ -85,7 +89,9 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
           previous={kpis.revenue.previous}
           hint={data.skippedCurrencies.length ? `Mangler kurs for ${data.skippedCurrencies.join(", ")}, ikke tatt med` : undefined}
         />
-        <KpiCard label="MRR (per måned)" icon={<RepeatIcon />} value={money(kpis.mrr.value)} secondary={second(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
+        <Suspense fallback={<KpiSkeleton />}>
+          <MrrKpi analytics={analytics} fallback={kpis.mrr} manual={data.mrrManual} money={m} icon={<RepeatIcon />} />
+        </Suspense>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-5">
@@ -103,6 +109,10 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
           />
         </Panel>
       </div>
+
+      <Suspense fallback={<PanelSkeleton height={220} />}>
+        <SubscriptionsAsync analytics={analytics} money={m} scope="all" />
+      </Suspense>
 
       <div>
         <div className="mb-4 flex items-baseline justify-between">

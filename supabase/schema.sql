@@ -163,5 +163,92 @@ language sql stable as $$
   limit p_limit;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- Polar (payments). Synced by the Python function api/mmp/polar_sync.py.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.polar_products (
+  id               text primary key,
+  organization_id  text,
+  name             text not null,
+  is_recurring     boolean not null default false,
+  is_archived      boolean not null default false,
+  site_id          uuid references public.sites(id) on delete set null,  -- which app the product belongs to
+  updated_at       timestamptz not null default now()
+);
+
+create table if not exists public.polar_subscriptions (
+  id                        text primary key,
+  product_id                text,
+  customer_id               text,
+  status                    text not null,
+  amount                    bigint not null default 0,   -- in cents, per billing interval
+  currency                  text not null default 'usd',
+  recurring_interval        text,                        -- day | week | month | year
+  recurring_interval_count  int not null default 1,
+  started_at                timestamptz,
+  current_period_start      timestamptz,
+  current_period_end        timestamptz,
+  trial_start               timestamptz,
+  trial_end                 timestamptz,
+  cancel_at_period_end      boolean not null default false,
+  canceled_at               timestamptz,
+  ends_at                   timestamptz,
+  ended_at                  timestamptz,
+  created_at                timestamptz,
+  synced_at                 timestamptz not null default now()
+);
+
+create index if not exists polar_subscriptions_product_idx on public.polar_subscriptions (product_id);
+
+create table if not exists public.polar_orders (
+  id                text primary key,
+  product_id        text,
+  subscription_id   text,
+  customer_id       text,
+  status            text not null,
+  billing_reason    text,
+  subtotal_amount   bigint not null default 0,  -- cents
+  discount_amount   bigint not null default 0,
+  net_amount        bigint not null default 0,
+  tax_amount        bigint not null default 0,
+  refunded_amount   bigint not null default 0,
+  currency          text not null default 'usd',
+  product_name      text,
+  created_at        timestamptz not null,
+  synced_at         timestamptz not null default now()
+);
+
+create index if not exists polar_orders_product_time_idx on public.polar_orders (product_id, created_at desc);
+
+create table if not exists public.sync_state (
+  key         text primary key,
+  value       jsonb,
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.polar_products      enable row level security;
+alter table public.polar_subscriptions enable row level security;
+alter table public.polar_orders        enable row level security;
+alter table public.sync_state          enable row level security;
+
+-- Manual revenue entries and paid Polar orders in one list.
+-- Polar amounts are net of discounts and refunds, before tax, converted from cents.
+create or replace view public.revenue_all as
+  select r.id::text as id, r.site_id, r.amount, r.currency, r.type, r.plan_name, r.date, r.created_at, 'manual'::text as source
+  from public.revenue r
+  union all
+  select o.id, p.site_id,
+         round((o.net_amount - o.refunded_amount)::numeric / 100, 2),
+         upper(o.currency),
+         case when o.subscription_id is not null then 'subscription' else 'one_time' end,
+         coalesce(o.product_name, p.name),
+         (o.created_at at time zone 'UTC')::date,
+         o.created_at,
+         'polar'::text
+  from public.polar_orders o
+  join public.polar_products p on p.id = o.product_id
+  where p.site_id is not null and o.status in ('paid', 'partially_refunded');
+
 -- Let the Supabase API pick up new tables and functions right away.
 notify pgrst, 'reload schema';

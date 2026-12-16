@@ -35,6 +35,19 @@ Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 | `BASE_CURRENCY` | Currency everything is converted to and shown in. Default `EUR`. |
 | `SECONDARY_CURRENCY` | Shown in parentheses next to totals. Default `NOK`, `none` to hide. |
 | `FX_RATES` | Optional fixed rates per 1 base unit, e.g. `NOK=11.6,USD=1.05`. Otherwise daily ECB rates are used. |
+| `POLAR_ACCESS_TOKEN` | Polar organization access token (`products:read`, `subscriptions:read`, `orders:read`). `POLAR_ACCESS_TOKENS` takes several, comma separated. `POLAR_SERVER=sandbox` for the test environment. |
+| `CRON_SECRET` | Optional. Protects the daily Polar sync cron. |
+| `PY_API_URL` | Local development only: where `scripts/dev-python.py` serves the Python functions. |
+
+### Python analytics layer
+
+Subscription metrics (MRR, churn, ARPU, LTV, trials, failed payments), the MRR forecast, traffic anomalies and the insights list are computed in Python:
+
+- `mmp_analytics/` is the package (stdlib only, no dependencies): Polar client, Supabase REST client, sync, metrics.
+- `api/mmp/analytics.py` and `api/mmp/polar_sync.py` are Vercel Python functions (`BaseHTTPRequestHandler`). The Next.js app calls them server-side with a token derived from `AUTH_SECRET`; Vercel Cron calls the sync with `CRON_SECRET`.
+- Locally, run `python3 scripts/dev-python.py` next to `npm run dev` and set `PY_API_URL=http://127.0.0.1:5328`.
+
+Polar data is synced into `polar_products`, `polar_subscriptions` and `polar_orders`. Map each product to an app under *Nettsteder og sporing*; paid Polar orders of mapped products then appear as revenue (view `revenue_all`). The sync runs in the background when the dashboard is opened and the last sync is over an hour old, and daily via cron.
 
 ## Supabase setup
 
@@ -94,7 +107,7 @@ Every event is stored with `site_key`, type, path, referrer, timestamp and metad
 
 - **Unique visitors** are distinct visitor ids over the selected period.
 - **Revenue** is the sum of entries dated in the period. Every entry is converted to `BASE_CURRENCY` using the latest ECB reference rates (via the free [Frankfurter API](https://frankfurter.dev), refreshed hourly), and totals also show `SECONDARY_CURRENCY` in parentheses. The rate in use is shown under the revenue charts. Set `FX_RATES` to use fixed rates instead.
-- **MRR** is subscription revenue dated within one billing month up to the end of the period. Log monthly subscription payments (per plan or per customer) and MRR follows. For yearly plans, enter the monthly equivalent.
+- **MRR** with Polar connected is the normalised monthly amount of subscriptions paying at the end of the period (yearly plans / 12), computed in Python, plus manual subscription entries. Without Polar it is subscription revenue dated within one billing month up to the end of the period. Log monthly subscription payments (per plan or per customer) and MRR follows. For yearly plans, enter the monthly equivalent.
 - **Change** compares with the period of the same length right before. Full calendar months compare with the previous calendar month.
 
 ## Project structure

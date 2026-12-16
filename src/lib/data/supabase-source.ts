@@ -2,7 +2,7 @@ import "server-only"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import { env } from "@/lib/env"
 import type {
-  DailyTraffic, DataSource, EventRow, NewEvent, NewRevenueEntry, PageRow,
+  DailyTraffic, SyncState, DataSource, EventRow, NewEvent, NewRevenueEntry, PageRow,
   RevenueEntry, Site, SourceRow, TrafficTotals,
 } from "./types"
 
@@ -26,6 +26,7 @@ const toRevenue = (r: Row): RevenueEntry => ({
   planName: (r.plan_name as string | null) ?? null,
   date: r.date as string,
   createdAt: r.created_at as string,
+  source: (r.source as RevenueEntry["source"]) ?? "manual",
 })
 
 function check<T>(res: { data: T; error: { message: string } | null }): NonNullable<T> {
@@ -127,7 +128,7 @@ export function createSupabaseSource(): DataSource {
     },
 
     async listRevenue({ fromDay, toDay, siteId, limit }) {
-      let q = db.from("revenue").select("*").order("date", { ascending: false }).order("created_at", { ascending: false })
+      let q = db.from("revenue_all").select("*").order("date", { ascending: false }).order("created_at", { ascending: false })
       if (fromDay) q = q.gte("date", fromDay)
       if (toDay) q = q.lte("date", toDay)
       if (siteId) q = q.eq("site_id", siteId)
@@ -153,6 +154,27 @@ export function createSupabaseSource(): DataSource {
     },
     async deleteRevenue(id) {
       check(await db.from("revenue").delete().eq("id", id))
+    },
+
+    async listPolarProducts() {
+      const res = await db.from("polar_products").select("*").order("name")
+      // The table is missing until the schema has been applied: treat as "no products".
+      if (res.error) return []
+      return (res.data as Row[]).map((r) => ({
+        id: r.id as string,
+        name: r.name as string,
+        isRecurring: Boolean(r.is_recurring),
+        isArchived: Boolean(r.is_archived),
+        siteId: (r.site_id as string | null) ?? null,
+      }))
+    },
+    async setPolarProductSite(productId, siteId) {
+      check(await db.from("polar_products").update({ site_id: siteId }).eq("id", productId))
+    },
+    async getSyncState(key) {
+      const res = await db.from("sync_state").select("value").eq("key", key).limit(1)
+      if (res.error || !res.data?.[0]) return null
+      return (res.data[0] as Row).value as SyncState
     },
   }
 }

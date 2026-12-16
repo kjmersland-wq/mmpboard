@@ -7,7 +7,8 @@ import { BarList } from "@/components/charts/bar-list"
 import { TrendChart } from "@/components/charts/line-chart"
 import { KpiCard } from "@/components/dashboard/kpi-card"
 import { Panel } from "@/components/dashboard/panel"
-import { DashboardSkeleton } from "@/components/dashboard/skeletons"
+import { DashboardSkeleton, KpiSkeleton, PanelSkeleton } from "@/components/dashboard/skeletons"
+import { MrrKpi, SubscriptionsAsync } from "@/components/dashboard/subscriptions"
 import { PageHeader } from "@/components/layout/page-header"
 import { PeriodPicker } from "@/components/period-picker"
 import { Badge } from "@/components/ui/badge"
@@ -17,6 +18,7 @@ import { seriesVar } from "@/lib/colors"
 import { db, getSiteDetail, today } from "@/lib/data"
 import { formatMoney, formatSecondary, type MoneyDisplay } from "@/lib/money"
 import { formatCurrency, formatDay, formatNumber } from "@/lib/format"
+import { getSubscriptionAnalytics } from "@/lib/python"
 import { resolvePeriod, type SearchParams } from "@/lib/period"
 
 export default function AppPage({ params, searchParams }: PageProps<"/apper/[siteId]">) {
@@ -46,6 +48,7 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
 
   const period = resolvePeriod(sp, await today())
   const d = await getSiteDetail(site, period)
+  const analytics = getSubscriptionAnalytics({ siteId: site.id, period, fx: d.fx, traffic: d.traffic })
   const { kpis } = d
   const color = seriesVar(site.color)
   const m = d.money
@@ -89,7 +92,9 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
           <KpiCard label="Unike besøkende" icon={<UsersIcon />} value={formatNumber(kpis.visitors.value)} current={kpis.visitors.value} previous={kpis.visitors.previous} />
           <KpiCard label="Klikk" icon={<MousePointerClickIcon />} value={formatNumber(kpis.clicks.value)} current={kpis.clicks.value} previous={kpis.clicks.previous} />
           <KpiCard label="Inntekter" icon={<WalletIcon />} value={money(kpis.revenue.value)} secondary={second(kpis.revenue.value)} current={kpis.revenue.value} previous={kpis.revenue.previous} />
-          <KpiCard label="MRR (per måned)" icon={<RepeatIcon />} value={money(kpis.mrr.value)} secondary={second(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
+          <Suspense fallback={<KpiSkeleton />}>
+            <MrrKpi analytics={analytics} fallback={kpis.mrr} manual={d.mrrManual} money={m} icon={<RepeatIcon />} />
+          </Suspense>
         </div>
 
         <Panel title="Trafikk" description="Sidevisninger og unike besøkende per dag">
@@ -122,8 +127,12 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
           </Panel>
         </div>
 
+        <Suspense fallback={<PanelSkeleton height={220} />}>
+          <SubscriptionsAsync analytics={analytics} money={m} scope="app" />
+        </Suspense>
+
         <div className="grid gap-6 lg:grid-cols-5">
-          <Panel title="Revenue" description={`Cumulative, in ${m.base} · ${d.fxNote}`} className="lg:col-span-3">
+          <Panel title="Inntekter" description={`Akkumulert, i ${m.base} · ${d.fxNote}`} className="lg:col-span-3">
             <TrendChart
               data={d.revenueByDay}
               series={[
@@ -215,7 +224,12 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
                 {d.recentRevenue.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell className="text-muted-foreground">{formatDay(r.date, "long")}</TableCell>
-                    <TableCell>{r.planName ?? "—"}</TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        {r.planName ?? "—"}
+                        {r.source === "polar" && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Polar</Badge>}
+                      </span>
+                    </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="font-normal">{r.type === "subscription" ? "Abonnement" : "Engangskjøp"}</Badge>
                     </TableCell>
