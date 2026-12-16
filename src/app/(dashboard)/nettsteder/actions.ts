@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { requireUser } from "@/lib/auth"
-import { db } from "@/lib/data"
+import { db, isDemoMode } from "@/lib/data"
 
 const schema = z.object({
   name: z.string().trim().min(1, "Gi nettstedet et navn").max(80),
@@ -19,6 +19,7 @@ export type SiteFormState = { ok?: boolean; error?: string }
 
 export async function createSite(_prev: SiteFormState, formData: FormData): Promise<SiteFormState> {
   await requireUser()
+  if (isDemoMode) return { error: "Demomodus: Supabase er ikke koblet til, så dette ville ikke blitt lagret. Se banneret øverst." }
   const parsed = schema.safeParse({ name: formData.get("name") ?? "", domain: formData.get("domain") ?? "" })
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Ugyldig verdi" }
   try {

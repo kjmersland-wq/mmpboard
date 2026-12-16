@@ -262,8 +262,22 @@ export default function HelpPage() {
 
           <Section id="feilsoking" title="Feilsøking">
             <dl>
-              <Term name="Stripe øverst om demodata">
-                Databasen er ikke koblet til ennå, eller en miljøvariabel er feil. Stripen forteller hvilken variabel det gjelder.
+              <Term name="Rød stripe om demomodus">
+                Databasen er ikke koblet til, og ingenting blir lagret. Stripen viser hvilke Supabase-variabler appen faktisk finner. Slik retter du det:
+                <ol className="mt-2 list-decimal space-y-1 pl-5">
+                  <li>
+                    Åpne prosjektet i Vercel, gå til <C>Settings → Environment Variables</C> og sjekk at <C>SUPABASE_URL</C> og <C>SUPABASE_SERVICE_ROLE_KEY</C> finnes (eller <C>SUPABASE_SECRET_KEY</C>). Bruker du Supabase-integrasjonen i Vercel, kan navnene ha et prefiks, for eksempel <C>STORAGE_SUPABASE_URL</C>. Det går også fint.
+                  </li>
+                  <li>
+                    Sjekk at variablene gjelder for <C>Production</C>, ikke bare Preview eller Development.
+                  </li>
+                  <li>
+                    Kjør en ny deploy etterpå (Deployments → Redeploy). Endringer i miljøvariabler blir ikke med før neste deploy.
+                  </li>
+                </ol>
+                <p className="mt-2">
+                  Verdiene finner du i Supabase under <C>Project Settings → API</C>: Project URL og nøkkelen merket service_role (eller secret).
+                </p>
               </Term>
               <Term name="Ingen tall for en app">
                 Sjekk at sporingskoden ligger på siden, at nettstedsnøkkelen er riktig, og at domenet på nettstedet stemmer med adressen appen kjører på. Åpne appen og se etter <C>/api/track</C> i nettverksfanen i utviklerverktøyene.

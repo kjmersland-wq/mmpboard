@@ -1,4 +1,5 @@
 import "server-only"
+import { createHmac } from "node:crypto"
 
 /**
  * Environment configuration.
@@ -40,11 +41,50 @@ function toOrigin(value: string) {
 
 const urlCandidates = candidates("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL")
 const projectRef = candidates("SUPABASE_PROJECT_REF")[0]?.value
+
+/** Project ref from a Supabase Postgres URL: user "postgres.<ref>" (pooler) or host "db.<ref>.supabase.co". */
+function refFromPostgresUrl(value: string) {
+  try {
+    const u = new URL(value)
+    const fromUser = /^postgres\.([a-z0-9]{15,})$/.exec(decodeURIComponent(u.username))?.[1]
+    const fromHost = /^db\.([a-z0-9]{15,})\.supabase\.co$/.exec(u.hostname)?.[1]
+    return fromUser ?? fromHost ?? null
+  } catch {
+    return null
+  }
+}
+const postgresRef = candidates("POSTGRES_URL_NON_POOLING", "POSTGRES_URL", "DATABASE_URL")
+  .map((c) => refFromPostgresUrl(c.value))
+  .find(Boolean)
+
 const supabaseUrl =
   urlCandidates.map((c) => toOrigin(c.value)).find(Boolean) ??
   (projectRef && /^[a-z0-9]+$/.test(projectRef) ? `https://${projectRef}.supabase.co` : "")
+const derivedUrl = supabaseUrl || (postgresRef ? `https://${postgresRef}.supabase.co` : "")
 
-const supabaseKey = candidates("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_KEY")[0]?.value ?? ""
+const b64url = (v: string | Buffer) => Buffer.from(v).toString("base64url")
+
+/**
+ * Last resort when no service key is set: the Vercel Supabase integration also
+ * provides SUPABASE_JWT_SECRET, which can sign a service_role token (works for
+ * projects that still accept the legacy JWT secret).
+ */
+function serviceKeyFromJwtSecret(secret: string) {
+  const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }))
+  const now = Math.floor(Date.now() / 1000)
+  const payload = b64url(JSON.stringify({ role: "service_role", iss: "supabase", iat: now, exp: now + 60 * 60 * 24 * 365 }))
+  const sig = createHmac("sha256", secret).update(`${header}.${payload}`).digest("base64url")
+  return `${header}.${payload}.${sig}`
+}
+
+const keyCandidates = candidates("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_KEY")
+const jwtSecret = candidates("SUPABASE_JWT_SECRET")[0]?.value
+const supabaseKey = keyCandidates[0]?.value ?? (jwtSecret ? serviceKeyFromJwtSecret(jwtSecret) : "")
+
+/** Names (never values) of Supabase/Postgres related variables that are set, for troubleshooting. */
+export const supabaseEnvNames = Object.keys(process.env)
+  .filter((k) => /SUPABASE|POSTGRES|DATABASE_URL/.test(k) && clean(process.env[k]))
+  .sort()
 
 function currency(raw: string | undefined, fallback: string) {
   const v = clean(raw).toUpperCase()
@@ -52,7 +92,7 @@ function currency(raw: string | undefined, fallback: string) {
 }
 
 export const env = {
-  supabaseUrl,
+  supabaseUrl: derivedUrl,
   supabaseServiceKey: supabaseKey,
   adminEmail: process.env.ADMIN_EMAIL ?? "",
   adminPassword: process.env.ADMIN_PASSWORD ?? "",
@@ -77,5 +117,6 @@ export const supabaseConfigProblem: string | null = (() => {
   }
   if (env.supabaseUrl && !env.supabaseServiceKey) return "SUPABASE_SERVICE_ROLE_KEY (eller SUPABASE_SECRET_KEY) mangler"
   if (!env.supabaseUrl && env.supabaseServiceKey) return "SUPABASE_URL mangler"
-  return null
+  if (supabaseEnvNames.length) return `fant ${supabaseEnvNames.join(", ")}, men verken SUPABASE_URL eller en service-nøkkel`
+  return "fant ingen Supabase-variabler (SUPABASE_URL og SUPABASE_SERVICE_ROLE_KEY) i dette miljøet"
 })()
