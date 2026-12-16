@@ -9,13 +9,30 @@ import type { DataSource, Range, RevenueEntry, Site } from "./types"
 
 export * from "./types"
 
+/**
+ * Every call waits for request time first, so pages are never prerendered
+ * with database data at build time (and a bad config can't break the build).
+ */
+function requestTime(source: DataSource): DataSource {
+  const wrapped = {} as Record<string, unknown>
+  for (const key of Object.keys(source) as (keyof DataSource)[]) {
+    const fn = source[key] as (...args: unknown[]) => Promise<unknown>
+    wrapped[key] = async (...args: unknown[]) => {
+      await io()
+      return fn(...args)
+    }
+  }
+  return wrapped as unknown as DataSource
+}
+
 let source: DataSource | null = null
 export function db(): DataSource {
-  source ??= isSupabaseConfigured ? createSupabaseSource() : createDemoSource()
+  source ??= requestTime(isSupabaseConfigured ? createSupabaseSource() : createDemoSource())
   return source
 }
 
 export const isDemoMode = !isSupabaseConfigured
+export { supabaseConfigProblem } from "@/lib/env"
 export const baseCurrency = env.baseCurrency
 
 // ---------------------------------------------------------------------------

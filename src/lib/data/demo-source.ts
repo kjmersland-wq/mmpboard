@@ -1,5 +1,4 @@
 import "server-only"
-import { io } from "next/cache"
 import { addDays, format, parseISO } from "date-fns"
 import type {
   DailyTraffic, DataSource, NewRevenueEntry, Range, RevenueEntry, Site, TrafficTotals,
@@ -232,15 +231,6 @@ export function createDemoSource(): DataSource {
       const s = state()
       s.revenue = s.revenue.filter((r) => r.id !== id)
     },
-  }
-
-  // The demo data depends on the current date, so always render it at request time.
-  for (const key of Object.keys(source) as (keyof DataSource)[]) {
-    const fn = source[key] as (...args: unknown[]) => Promise<unknown>
-    ;(source as unknown as Record<string, unknown>)[key] = async (...args: unknown[]) => {
-      await io()
-      return fn(...args)
-    }
   }
   return source
 }
