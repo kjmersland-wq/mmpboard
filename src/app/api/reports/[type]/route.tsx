@@ -8,7 +8,7 @@ import { ReportDocument } from "@/lib/reports/pdf"
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/reports/[type]">) {
   await requireUser()
   const { type } = await ctx.params
-  if (!(type in REPORT_TYPES)) return NextResponse.json({ error: "Unknown report type" }, { status: 404 })
+  if (!(type in REPORT_TYPES)) return NextResponse.json({ error: "Ukjent rapporttype" }, { status: 404 })
 
   const q = request.nextUrl.searchParams
   const report = await buildReport({
@@ -20,8 +20,9 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/reports/
   })
 
   const pdf = await renderToBuffer(<ReportDocument r={report} />)
-  const slug = report.scope.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
-  const filename = `mmp-${type}-${slug}-${report.type === "monthly" ? report.period.from.slice(0, 7) : `${report.period.from}_${report.period.to}`}.pdf`
+  const slug = report.scope.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  const typeName = { traffic: "trafikk", revenue: "inntekter", monthly: "maned" }[type as ReportType]
+  const filename = `mmp-${typeName}-${slug}-${report.type === "monthly" ? report.period.from.slice(0, 7) : `${report.period.from}_${report.period.to}`}.pdf`
 
   return new NextResponse(new Uint8Array(pdf), {
     headers: {

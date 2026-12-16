@@ -1,4 +1,4 @@
-import { formatCurrency, formatDay, formatNumber } from "@/lib/format"
+import { formatCurrency, formatDay, formatNumber, LOCALE } from "@/lib/format"
 
 export type ValueFormat =
   | { kind: "number" }
@@ -11,13 +11,11 @@ export function formatValue(v: number, fmt: ValueFormat, compact = false) {
 }
 
 export function formatAxisValue(v: number, fmt: ValueFormat) {
-  const abs = Math.abs(v)
-  const short = abs >= 1_000_000 ? `${+(v / 1_000_000).toFixed(1)}M` : abs >= 1_000 ? `${+(v / 1_000).toFixed(1)}k` : `${Math.round(v)}`
-  if (fmt.kind === "currency") {
-    const symbol = formatCurrency(0, fmt.currency).replace(/[\d.,\s]/g, "")
-    return `${symbol}${short}`
-  }
-  return short
+  return new Intl.NumberFormat(LOCALE, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+    ...(fmt.kind === "currency" ? { style: "currency", currency: fmt.currency } : {}),
+  }).format(v)
 }
 
 export const tickDay = (d: string) => formatDay(d)

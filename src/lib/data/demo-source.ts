@@ -118,7 +118,7 @@ function seededRevenue(): RevenueEntry[] {
           amount: [49, 79, 99, 149, 199][Math.floor(rand(`${site.id}:ota:${date}:${i}`) * 5)],
           currency: env.baseCurrency,
           type: "one_time",
-          planName: ["Lifetime deal", "Template pack", "Setup service"][i % 3],
+          planName: ["Livstidstilgang", "Malpakke", "Oppsettstjeneste"][i % 3],
           date,
           createdAt: `${date}T12:00:00Z`,
         })

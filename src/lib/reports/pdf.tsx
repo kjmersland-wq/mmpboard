@@ -1,9 +1,26 @@
 import { Document, Page, Path, Rect, StyleSheet, Svg, Text, View, Line, G } from "@react-pdf/renderer"
-import { format } from "date-fns"
 import { seriesHex } from "@/lib/colors"
-import { formatCurrency, formatDay, formatNumber, formatPercent, percentChange } from "@/lib/format"
-import { formatSecondary } from "@/lib/money"
+import {
+  formatCurrency as fmtCurrency,
+  formatDate,
+  formatDay as fmtDay,
+  formatNumber as fmtNumber,
+  formatPercent as fmtPercent,
+  percentChange,
+} from "@/lib/format"
+import { formatSecondary as fmtSecondary } from "@/lib/money"
 import type { ReportData } from "./data"
+
+// The built-in PDF font lacks a few characters Norwegian number formatting uses.
+const pdfSafe = (s: string) => s.replace(/\u202f/g, "\u00a0").replace(/\u2212/g, "-")
+const formatCurrency = (...a: Parameters<typeof fmtCurrency>) => pdfSafe(fmtCurrency(...a))
+const formatNumber = (...a: Parameters<typeof fmtNumber>) => pdfSafe(fmtNumber(...a))
+const formatPercent = (...a: Parameters<typeof fmtPercent>) => pdfSafe(fmtPercent(...a))
+const formatDay = (...a: Parameters<typeof fmtDay>) => pdfSafe(fmtDay(...a))
+const formatSecondary = (...a: Parameters<typeof fmtSecondary>) => {
+  const v = fmtSecondary(...a)
+  return v ? pdfSafe(v) : v
+}
 
 const C = {
   ink: "#16171a",
@@ -54,10 +71,10 @@ const s = StyleSheet.create({
 
 function Delta({ current, previous }: { current: number; previous: number }) {
   const c = percentChange(current, previous)
-  if (c === null) return <Text style={[s.kpiDelta, { color: C.muted }]}>New this period</Text>
+  if (c === null) return <Text style={[s.kpiDelta, { color: C.muted }]}>Ny denne perioden</Text>
   return (
     <Text style={[s.kpiDelta, { color: Math.abs(c) < 0.05 ? C.muted : c > 0 ? C.pos : C.neg }]}>
-      {formatPercent(c)} <Text style={{ color: C.faint }}>vs previous</Text>
+      {formatPercent(c)} <Text style={{ color: C.faint }}>mot forrige periode</Text>
     </Text>
   )
 }
@@ -178,7 +195,7 @@ function Table({ head, rows, widths }: { head: string[]; rows: (string | number)
         ))}
       </View>
       {rows.length === 0 ? (
-        <View style={s.tr}><Text style={{ color: C.muted }}>No data for this period.</Text></View>
+        <View style={s.tr}><Text style={{ color: C.muted }}>Ingen data i denne perioden.</Text></View>
       ) : (
         rows.map((r, ri) => (
           <View key={ri} style={s.tr} wrap={false}>
@@ -213,29 +230,29 @@ function TrafficSections({ r }: { r: ReportData }) {
   return (
     <>
       <View style={s.kpiRow}>
-        <Kpi label="Pageviews" value={formatNumber(r.kpis.pageviews.value)} current={r.kpis.pageviews.value} previous={r.kpis.pageviews.previous} />
-        <Kpi label="Unique visitors" value={formatNumber(r.kpis.visitors.value)} current={r.kpis.visitors.value} previous={r.kpis.visitors.previous} />
-        <Kpi label="Clicks" value={formatNumber(r.kpis.clicks.value)} current={r.kpis.clicks.value} previous={r.kpis.clicks.previous} />
+        <Kpi label="Sidevisninger" value={formatNumber(r.kpis.pageviews.value)} current={r.kpis.pageviews.value} previous={r.kpis.pageviews.previous} />
+        <Kpi label="Unike besøkende" value={formatNumber(r.kpis.visitors.value)} current={r.kpis.visitors.value} previous={r.kpis.visitors.previous} />
+        <Kpi label="Klikk" value={formatNumber(r.kpis.clicks.value)} current={r.kpis.clicks.value} previous={r.kpis.clicks.previous} />
       </View>
 
-      <Section title="Traffic over time" caption="Daily pageviews and unique visitors">
+      <Section title="Trafikk over tid" caption="Sidevisninger og unike besøkende per dag">
         <LineChartPdf
           data={r.traffic}
           series={[
-            { key: "pageviews", name: "Pageviews", color: C.blue },
-            { key: "visitors", name: "Unique visitors", color: C.orange },
+            { key: "pageviews", name: "Sidevisninger", color: C.blue },
+            { key: "visitors", name: "Unike besøkende", color: C.orange },
           ]}
         />
       </Section>
 
       {!single && (
-        <Section title="By app" caption="Traffic per app with change from the previous period">
+        <Section title="Per app" caption="Trafikk per app, med endring fra forrige periode">
           <Table
-            head={["App", "Pageviews", "Change", "Visitors", "Clicks"]}
+            head={["App", "Sidevisninger", "Endring", "Besøkende", "Klikk"]}
             widths={[3, 1.4, 1.2, 1.4, 1.2]}
             rows={r.perSite.map((p) => {
               const c = percentChange(p.pageviews, p.prevPageviews)
-              return [p.name, formatNumber(p.pageviews), c === null ? "New" : formatPercent(c), formatNumber(p.visitors), formatNumber(p.clicks)]
+              return [p.name, formatNumber(p.pageviews), c === null ? "Ny" : formatPercent(c), formatNumber(p.visitors), formatNumber(p.clicks)]
             })}
           />
         </Section>
@@ -243,14 +260,14 @@ function TrafficSections({ r }: { r: ReportData }) {
 
       {r.perSite.map((p) => (
         <View key={p.name} wrap={false} style={s.section}>
-          <Text style={s.h2}>{single ? "Top pages and sources" : p.name}</Text>
-          <Text style={s.caption}>{single ? "Most viewed paths and where visitors came from" : "Top pages and sources"}</Text>
+          <Text style={s.h2}>{single ? "Mest besøkte sider og kilder" : p.name}</Text>
+          <Text style={s.caption}>{single ? "Sidene med flest visninger og hvor de besøkende kom fra" : "Mest besøkte sider og kilder"}</Text>
           <View style={s.twoCol}>
             <View style={s.col}>
-              <Table head={["Page", "Views"]} widths={[3, 1]} rows={p.pages.map((pg) => [pg.path, formatNumber(pg.pageviews)])} />
+              <Table head={["Side", "Visninger"]} widths={[3, 1]} rows={p.pages.map((pg) => [pg.path, formatNumber(pg.pageviews)])} />
             </View>
             <View style={s.col}>
-              <Table head={["Source", "Views"]} widths={[3, 1]} rows={p.sources.map((so) => [so.source === "Direct" ? "Direct / none" : so.source, formatNumber(so.pageviews)])} />
+              <Table head={["Kilde", "Visninger"]} widths={[3, 1]} rows={p.sources.map((so) => [so.source === "Direct" ? "Direkte / ukjent" : so.source, formatNumber(so.pageviews)])} />
             </View>
           </View>
         </View>
@@ -268,49 +285,49 @@ function RevenueSections({ r, breakBefore }: { r: ReportData; breakBefore?: bool
   return (
     <>
       <View style={s.kpiRow} break={breakBefore}>
-        <Kpi label="Revenue" value={money(r.kpis.revenue.value)} secondary={formatSecondary(r.kpis.revenue.value, r.money)} current={r.kpis.revenue.value} previous={r.kpis.revenue.previous} />
-        <Kpi label="MRR" value={money(r.kpis.mrr.value)} secondary={formatSecondary(r.kpis.mrr.value, r.money)} current={r.kpis.mrr.value} previous={r.kpis.mrr.previous} />
+        <Kpi label="Inntekter" value={money(r.kpis.revenue.value)} secondary={formatSecondary(r.kpis.revenue.value, r.money)} current={r.kpis.revenue.value} previous={r.kpis.revenue.previous} />
+        <Kpi label="MRR (per måned)" value={money(r.kpis.mrr.value)} secondary={formatSecondary(r.kpis.mrr.value, r.money)} current={r.kpis.mrr.value} previous={r.kpis.mrr.previous} />
         <View style={s.kpi}>
-          <Text style={s.kpiLabel}>Subscription share</Text>
+          <Text style={s.kpiLabel}>Andel abonnement</Text>
           <Text style={s.kpiValue}>{total ? `${Math.round((r.split.subscription / total) * 100)}%` : "—"}</Text>
           <Text style={[s.kpiDelta, { color: C.muted }]}>
-            {money(r.split.subscription)} subs · {money(r.split.oneTime)} one-time
+            {money(r.split.subscription)} abonnement · {money(r.split.oneTime)} engangskjøp
           </Text>
         </View>
       </View>
 
-      <Section title="Revenue over time" caption={`Cumulative revenue in ${r.currency}`}>
+      <Section title="Inntekter over tid" caption={`Akkumulerte inntekter i ${r.currency}`}>
         <LineChartPdf
           data={r.revenueByDay}
           series={[
-            { key: "total", name: "Total", color: C.blue },
-            { key: "subscription", name: "Subscriptions", color: C.aqua },
+            { key: "total", name: "Totalt", color: C.blue },
+            { key: "subscription", name: "Abonnementer", color: C.aqua },
           ]}
           currency={r.currency}
         />
       </Section>
 
       {r.perSite.length > 1 && (
-        <Section title="Revenue by app">
+        <Section title="Inntekter per app">
           <HBarsPdf
             rows={[...r.perSite].sort((a, b) => b.revenue - a.revenue).map((p) => ({ label: p.name, value: p.revenue, color: seriesHex(p.color) }))}
             currency={r.currency}
           />
           <View style={{ height: 10 }} />
           <Table
-            head={["App", "Revenue", "Change", "Subscriptions", "One-time", "MRR"]}
+            head={["App", "Inntekter", "Endring", "Abonnement", "Engangskjøp", "MRR"]}
             widths={[2.4, 1.3, 1, 1.4, 1.2, 1.2]}
             rows={r.perSite.map((p) => {
               const c = percentChange(p.revenue, p.prevRevenue)
-              return [p.name, money(p.revenue), c === null ? "New" : formatPercent(c), money(p.subscription), money(p.oneTime), money(p.mrr)]
+              return [p.name, money(p.revenue), c === null ? "Ny" : formatPercent(c), money(p.subscription), money(p.oneTime), money(p.mrr)]
             })}
           />
         </Section>
       )}
 
-      <Section title="Revenue by plan" caption="Subscription and one-time revenue per plan">
+      <Section title="Inntekter per plan" caption="Abonnement og engangskjøp per plan">
         <Table
-          head={r.perSite.length > 1 ? ["Plan", "App", "Entries", "Subscription", "One-time", "Total"] : ["Plan", "Entries", "Subscription", "One-time", "Total"]}
+          head={r.perSite.length > 1 ? ["Plan", "App", "Poster", "Abonnement", "Engangskjøp", "Totalt"] : ["Plan", "Poster", "Abonnement", "Engangskjøp", "Totalt"]}
           widths={r.perSite.length > 1 ? [2, 2, 0.8, 1.3, 1.2, 1.2] : [2.4, 0.8, 1.3, 1.2, 1.2]}
           rows={plans.map((p) =>
             r.perSite.length > 1
@@ -328,7 +345,7 @@ function RevenueSections({ r, breakBefore }: { r: ReportData; breakBefore?: bool
 // ---------------------------------------------------------------------------
 
 export function ReportDocument({ r }: { r: ReportData }) {
-  const periodText = `${format(new Date(`${r.period.from}T00:00:00`), "MMM d, yyyy")} – ${format(new Date(`${r.period.to}T00:00:00`), "MMM d, yyyy")}`
+  const periodText = `${formatDate(new Date(`${r.period.from}T00:00:00`), "d. MMM yyyy")} – ${formatDate(new Date(`${r.period.to}T00:00:00`), "d. MMM yyyy")}`
   return (
     <Document title={`${r.title} · ${r.scope} · ${r.period.label}`} author="MMP Board" creator="MMP Board">
       <Page size="A4" style={s.page}>
@@ -345,18 +362,18 @@ export function ReportDocument({ r }: { r: ReportData }) {
           </View>
         </View>
 
-        <Text style={s.title}>{r.type === "monthly" ? `${r.period.label} report` : r.title}</Text>
+        <Text style={s.title}>{r.type === "monthly" ? `Månedsrapport ${r.period.label.toLowerCase()}` : r.title}</Text>
         <Text style={s.subtitle}>
-          {r.scope} · {r.type === "monthly" ? "Traffic and revenue" : periodText}
-          {r.demo ? " · Demo data" : ""}
+          {r.scope} · {r.type === "monthly" ? "Trafikk og inntekter" : periodText}
+          {r.demo ? " · Demodata" : ""}
         </Text>
 
         {(r.type === "traffic" || r.type === "monthly") && <TrafficSections r={r} />}
-        {r.type === "monthly" && <Text style={[s.title, { fontSize: 15 }]} break>Revenue</Text>}
+        {r.type === "monthly" && <Text style={[s.title, { fontSize: 15 }]} break>Inntekter</Text>}
         {(r.type === "revenue" || r.type === "monthly") && <RevenueSections r={r} />}
 
         <View style={s.footer} fixed>
-          <Text>Generated {format(r.generatedAt, "MMM d, yyyy 'at' HH:mm")} · Amounts in {r.currency} ({r.fxNote})</Text>
+          <Text>Laget {formatDate(r.generatedAt, "d. MMM yyyy 'kl.' HH:mm")} · Beløp i {r.currency} ({pdfSafe(r.fxNote)})</Text>
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>

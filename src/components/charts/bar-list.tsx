@@ -9,7 +9,7 @@ export function BarList({
   color = "var(--series-1)",
   valueLabel,
   secondaryLabel,
-  empty = "No data for this period yet.",
+  empty = "Ingen data i denne perioden ennå.",
 }: {
   rows: { label: React.ReactNode; key: string; value: number; secondary?: number }[]
   color?: string

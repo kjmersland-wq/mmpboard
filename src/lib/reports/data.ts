@@ -6,9 +6,9 @@ import { format } from "date-fns"
 export type ReportType = "traffic" | "revenue" | "monthly"
 
 export const REPORT_TYPES: Record<ReportType, { title: string; description: string }> = {
-  traffic: { title: "Traffic report", description: "Pageviews, unique visitors, clicks, top pages and sources." },
-  revenue: { title: "Revenue report", description: "Revenue, MRR, subscription mix and revenue by app and plan." },
-  monthly: { title: "Combined monthly report", description: "Traffic and revenue for one calendar month, side by side." },
+  traffic: { title: "Trafikkrapport", description: "Sidevisninger, unike besøkende, klikk, mest besøkte sider og kilder." },
+  revenue: { title: "Inntektsrapport", description: "Inntekter, MRR, abonnementsandel og inntekter per app og plan." },
+  monthly: { title: "Månedsrapport", description: "Trafikk og inntekter for én kalendermåned." },
 }
 
 export interface ReportInput {
@@ -33,7 +33,7 @@ export async function buildReport(input: ReportInput) {
   const sites = site ? [site] : overview.sites
   const details = await Promise.all(sites.map((s) => getSiteDetail(s, period)))
 
-  const scope = site ? site.name : "All apps"
+  const scope = site ? site.name : "Alle apper"
 
   // Combined daily traffic across the selected sites
   const traffic = details[0]?.traffic.map((d, i) => ({

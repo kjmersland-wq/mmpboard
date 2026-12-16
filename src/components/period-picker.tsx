@@ -4,16 +4,18 @@ import { useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { format, parseISO, subDays } from "date-fns"
 import type { DateRange } from "react-day-picker"
+import { nb } from "react-day-picker/locale"
 import { CalendarIcon, Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const PRESETS = [
-  { key: "7d", label: "7D" },
-  { key: "30d", label: "30D" },
-  { key: "90d", label: "90D" },
+  { key: "7d", label: "7 d" },
+  { key: "30d", label: "30 d" },
+  { key: "90d", label: "90 d" },
 ] as const
 
 export function PeriodPicker() {
@@ -40,12 +42,12 @@ export function PeriodPicker() {
 
   const customLabel =
     current === "custom" && from && to
-      ? `${format(parseISO(from), "MMM d")} – ${format(parseISO(to), "MMM d, yyyy")}`
-      : "Custom"
+      ? `${formatDate(parseISO(from), "d. MMM")} – ${formatDate(parseISO(to), "d. MMM yyyy")}`
+      : "Egendefinert"
 
   return (
     <div className="flex items-center gap-2">
-      {pending && <Loader2Icon className="size-4 animate-spin text-muted-foreground" aria-label="Loading" />}
+      {pending && <Loader2Icon className="size-4 animate-spin text-muted-foreground" aria-label="Laster" />}
       <div className="inline-flex h-9 items-center rounded-lg border bg-card p-0.5 shadow-xs">
         {PRESETS.map((p) => (
           <button
@@ -79,6 +81,7 @@ export function PeriodPicker() {
             <Calendar
               mode="range"
               numberOfMonths={2}
+              locale={nb}
               selected={range}
               onSelect={setRange}
               defaultMonth={range?.from ? subDays(range.from, 0) : undefined}
@@ -87,8 +90,8 @@ export function PeriodPicker() {
             <div className="flex items-center justify-between gap-3 border-t p-3">
               <span className="text-xs text-muted-foreground">
                 {range?.from && range?.to
-                  ? `${format(range.from, "MMM d, yyyy")} – ${format(range.to, "MMM d, yyyy")}`
-                  : "Pick a start and end date"}
+                  ? `${formatDate(range.from, "d. MMM yyyy")} – ${formatDate(range.to, "d. MMM yyyy")}`
+                  : "Velg start- og sluttdato"}
               </span>
               <Button
                 size="sm"
@@ -99,7 +102,7 @@ export function PeriodPicker() {
                   go({ period: "custom", from: format(range.from, "yyyy-MM-dd"), to: format(range.to, "yyyy-MM-dd") })
                 }}
               >
-                Apply
+                Bruk
               </Button>
             </div>
           </PopoverContent>

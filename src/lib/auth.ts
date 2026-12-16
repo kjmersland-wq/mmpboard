@@ -40,6 +40,6 @@ export async function endSession() {
 export async function requireUser() {
   const jar = await cookies()
   const user = await verifySessionToken(jar.get(SESSION_COOKIE)?.value)
-  if (!user) redirect("/login")
+  if (!user) redirect("/logg-inn")
   return user
 }

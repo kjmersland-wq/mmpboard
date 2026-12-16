@@ -5,12 +5,12 @@ import { PageHeader } from "@/components/layout/page-header"
 import { db } from "@/lib/data"
 import { ReportBuilder } from "./report-builder"
 
-export const metadata: Metadata = { title: "Reports" }
+export const metadata: Metadata = { title: "Rapporter" }
 
 export default function ReportsPage() {
   return (
     <>
-      <PageHeader title="Reports" description="Generate a clean PDF for one app or all of them." />
+      <PageHeader title="Rapporter" description="Lag en ryddig PDF-rapport for én app eller alle sammen." />
       <Suspense fallback={<PanelSkeleton height={200} />}>
         <Builder />
       </Suspense>

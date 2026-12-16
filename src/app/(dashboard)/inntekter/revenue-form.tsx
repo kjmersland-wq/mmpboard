@@ -29,7 +29,7 @@ export function RevenueForm({
 
   useEffect(() => {
     if (state.ok) {
-      toast.success("Revenue entry added")
+      toast.success("Inntektsposten er lagt til")
       formRef.current?.querySelector<HTMLInputElement>("input[name=amount]")?.focus()
       const amount = formRef.current?.querySelector<HTMLInputElement>("input[name=amount]")
       if (amount) amount.value = ""
@@ -42,10 +42,10 @@ export function RevenueForm({
 
   return (
     <form ref={formRef} action={action} className="space-y-4">
-      <Field label="Site" error={err("siteId")}>
+      <Field label="Nettsted" error={err("siteId")}>
         <Select name="siteId" defaultValue={defaultSiteId ?? sites[0]?.id}>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Choose a site" />
+            <SelectValue placeholder="Velg et nettsted" />
           </SelectTrigger>
           <SelectContent>
             {sites.map((s) => (
@@ -58,10 +58,10 @@ export function RevenueForm({
       </Field>
 
       <div className="grid grid-cols-[1fr_96px] gap-3">
-        <Field label="Amount" error={err("amount")}>
-          <Input name="amount" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00" required aria-invalid={!!err("amount")} />
+        <Field label="Beløp" error={err("amount")}>
+          <Input name="amount" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0,00" required aria-invalid={!!err("amount")} />
         </Field>
-        <Field label="Currency" error={err("currency")}>
+        <Field label="Valuta" error={err("currency")}>
           <Select name="currency" defaultValue={defaultCurrency}>
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -81,8 +81,8 @@ export function RevenueForm({
         <input type="hidden" name="type" value={type} />
         <div className="grid grid-cols-2 gap-1 rounded-lg border bg-muted/40 p-1">
           {[
-            { v: "subscription", l: "Subscription" },
-            { v: "one_time", l: "One-time" },
+            { v: "subscription", l: "Abonnement" },
+            { v: "one_time", l: "Engangskjøp" },
           ].map((o) => (
             <button
               key={o.v}
@@ -100,17 +100,17 @@ export function RevenueForm({
         </div>
       </Field>
 
-      <Field label="Plan name" hint="Optional">
-        <Input name="planName" placeholder={type === "subscription" ? "e.g. Pro monthly" : "e.g. Lifetime deal"} maxLength={120} />
+      <Field label="Plannavn" hint="Valgfritt">
+        <Input name="planName" placeholder={type === "subscription" ? "f.eks. Pro månedlig" : "f.eks. Livstidstilgang"} maxLength={120} />
       </Field>
 
-      <Field label="Date" error={err("date")}>
+      <Field label="Dato" error={err("date")}>
         <Input name="date" type="date" defaultValue={format(new Date(), "yyyy-MM-dd")} required />
       </Field>
 
       <Button type="submit" className="w-full" disabled={pending || sites.length === 0}>
         {pending ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
-        Add entry
+        Legg til post
       </Button>
     </form>
   )

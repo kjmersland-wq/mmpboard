@@ -10,14 +10,14 @@ import { db } from "@/lib/data"
 import { DeleteSiteButton } from "./delete-site"
 import { SiteForm } from "./site-form"
 
-export const metadata: Metadata = { title: "Sites & tracking" }
+export const metadata: Metadata = { title: "Nettsteder og sporing" }
 
 export default function SitesPage() {
   return (
     <>
-      <PageHeader title="Sites & tracking" description="Each app has its own site key. Add the snippet to start collecting pageviews, clicks and events." />
+      <PageHeader title="Nettsteder og sporing" description="Hver app har sin egen nettstedsnøkkel. Legg inn sporingskoden for å samle inn sidevisninger, klikk og hendelser." />
       <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
-        <Panel title="New site" className="lg:sticky lg:top-8">
+        <Panel title="Nytt nettsted" className="lg:sticky lg:top-8">
           <SiteForm />
         </Panel>
         <Suspense fallback={<PanelSkeleton height={260} />}>
@@ -49,7 +49,7 @@ async function SiteList() {
   if (sites.length === 0) {
     return (
       <div className="rounded-xl border border-dashed bg-card px-6 py-16 text-center text-sm text-muted-foreground">
-        No sites yet. Create one to get a site key.
+        Ingen nettsteder ennå. Opprett et for å få en nettstedsnøkkel.
       </div>
     )
   }
@@ -65,31 +65,31 @@ async function SiteList() {
               {s.name}
             </span>
           }
-          description={s.domain ?? "Any domain"}
+          description={s.domain ?? "Alle domener"}
           action={<DeleteSiteButton id={s.id} name={s.name} />}
         >
           <div className="space-y-4">
             <div>
-              <div className="mb-1.5 text-xs font-medium text-muted-foreground">Site key</div>
+              <div className="mb-1.5 text-xs font-medium text-muted-foreground">Nettstedsnøkkel (site_key)</div>
               <div className="flex items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3.5">
                 <code className="flex-1 truncate font-mono text-[13px]">{s.siteKey}</code>
-                <CopyButton value={s.siteKey} label="Copy site key" />
+                <CopyButton value={s.siteKey} label="Kopier nettstedsnøkkel" />
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-xs font-medium text-muted-foreground">Script tag, in the &lt;head&gt; of every page</div>
+              <div className="mb-1.5 text-xs font-medium text-muted-foreground">Sporingskode, lim inn i &lt;head&gt; på alle sider</div>
               <Code>{`<script defer src="${origin}/t.js" data-site="${s.siteKey}"></script>`}</Code>
             </div>
             <details className="group/d">
               <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
-                Custom events, clicks and the raw API
+                Hendelser, klikk og API
               </summary>
               <div className="mt-3 space-y-3 text-xs text-muted-foreground">
-                <p>Send a custom event from your app:</p>
-                <Code>{`window.mmp("signup_completed", { plan: "pro" })`}</Code>
-                <p>Track clicks on any element (links to other sites are tracked automatically):</p>
-                <Code>{`<button data-mmp-click="Start free trial">Start free trial</button>`}</Code>
-                <p>Or call the API directly from a server:</p>
+                <p>Send en egendefinert hendelse fra appen:</p>
+                <Code>{`window.mmp("registrering_fullfort", { plan: "pro" })`}</Code>
+                <p>Spor klikk på et hvilket som helst element (lenker til andre nettsteder spores automatisk):</p>
+                <Code>{`<button data-mmp-click="Start prøveperiode">Start prøveperiode</button>`}</Code>
+                <p>Eller kall API-et direkte fra en server:</p>
                 <Code>{`curl -X POST ${origin}/api/track \\
   -H "Content-Type: application/json" \\
   -d '{"site_key":"${s.siteKey}","type":"custom","name":"invoice_paid","path":"/billing","metadata":{"amount":49}}'`}</Code>

@@ -6,15 +6,15 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   const user = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)
 
-  if (pathname === "/login") {
+  if (pathname === "/logg-inn") {
     return user ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next()
   }
 
   if (!user) {
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Ikke innlogget" }, { status: 401 })
     }
-    const url = new URL("/login", request.url)
+    const url = new URL("/logg-inn", request.url)
     if (pathname !== "/") url.searchParams.set("next", pathname + search)
     return NextResponse.redirect(url)
   }

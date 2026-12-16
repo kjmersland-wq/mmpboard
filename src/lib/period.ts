@@ -1,4 +1,5 @@
 import { addDays, differenceInCalendarDays, format, isValid, parseISO } from "date-fns"
+import { capitalize, formatDate } from "@/lib/format"
 
 export type PeriodKey = "7d" | "30d" | "90d" | "custom"
 
@@ -13,9 +14,9 @@ export interface Period {
 }
 
 export const PERIOD_PRESETS: { key: Exclude<PeriodKey, "custom">; label: string; days: number }[] = [
-  { key: "7d", label: "7 days", days: 7 },
-  { key: "30d", label: "30 days", days: 30 },
-  { key: "90d", label: "90 days", days: 90 },
+  { key: "7d", label: "7 dager", days: 7 },
+  { key: "30d", label: "30 dager", days: 30 },
+  { key: "90d", label: "90 dager", days: 90 },
 ]
 
 const ymd = (d: Date) => format(d, "yyyy-MM-dd")
@@ -40,7 +41,7 @@ export function resolvePeriod(params: SearchParams, today = new Date()): Period 
         from: ymd(from),
         to: ymd(to),
         days,
-        label: `${format(from, "MMM d, yyyy")} – ${format(to, "MMM d, yyyy")}`,
+        label: `${formatDate(from, "d. MMM yyyy")} – ${formatDate(to, "d. MMM yyyy")}`,
       }
     }
   }
@@ -48,7 +49,7 @@ export function resolvePeriod(params: SearchParams, today = new Date()): Period 
   const preset = PERIOD_PRESETS.find((p) => p.key === key) ?? PERIOD_PRESETS[1]
   const to = today
   const from = addDays(to, -(preset.days - 1))
-  return { key: preset.key, from: ymd(from), to: ymd(to), days: preset.days, label: `Last ${preset.label}` }
+  return { key: preset.key, from: ymd(from), to: ymd(to), days: preset.days, label: `Siste ${preset.label}` }
 }
 
 /** Monthly period for a given yyyy-MM month. */
@@ -61,7 +62,7 @@ export function monthPeriod(month: string): Period {
     from: ymd(start),
     to: ymd(end),
     days: differenceInCalendarDays(end, start) + 1,
-    label: format(start, "MMMM yyyy"),
+    label: capitalize(formatDate(start, "MMMM yyyy")),
   }
 }
 
@@ -72,11 +73,11 @@ export function previousPeriod(p: Period): Period {
   const end = parseISO(p.to)
   if (start.getDate() === 1 && addDays(end, 1).getDate() === 1 && start.getMonth() === end.getMonth()) {
     const prev = monthPeriod(format(addDays(start, -1), "yyyy-MM"))
-    return { ...prev, label: "Previous month" }
+    return { ...prev, label: "Forrige måned" }
   }
   const to = addDays(parseISO(p.from), -1)
   const from = addDays(to, -(p.days - 1))
-  return { key: "custom", from: ymd(from), to: ymd(to), days: p.days, label: "Previous period" }
+  return { key: "custom", from: ymd(from), to: ymd(to), days: p.days, label: "Forrige periode" }
 }
 
 /** Every day in the period, yyyy-MM-dd. */

@@ -6,12 +6,12 @@ import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/data"
 
 const schema = z.object({
-  siteId: z.string().min(1, "Choose a site"),
-  amount: z.coerce.number().positive("Enter an amount above 0").max(100_000_000),
-  currency: z.string().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code"),
+  siteId: z.string().min(1, "Velg et nettsted"),
+  amount: z.coerce.number().positive("Skriv inn et beløp over 0").max(100_000_000),
+  currency: z.string().regex(/^[A-Z]{3}$/, "Bruk en valutakode på tre bokstaver"),
   type: z.enum(["subscription", "one_time"]),
   planName: z.string().max(120).optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Velg en dato"),
 })
 
 export type RevenueFormState = { ok?: boolean; error?: string; fieldErrors?: Record<string, string> }
@@ -29,12 +29,12 @@ export async function addRevenue(_prev: RevenueFormState, formData: FormData): P
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {}
     for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message
-    return { error: "Check the highlighted fields.", fieldErrors }
+    return { error: "Sjekk feltene som er markert.", fieldErrors }
   }
   try {
     await db().createRevenue({ ...parsed.data, planName: parsed.data.planName ?? null })
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Could not save the entry." }
+    return { error: e instanceof Error ? e.message : "Kunne ikke lagre posten." }
   }
   revalidatePath("/", "layout")
   return { ok: true }

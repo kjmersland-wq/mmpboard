@@ -14,7 +14,7 @@ export function SiteForm() {
 
   useEffect(() => {
     if (state.ok) {
-      toast.success("Site created")
+      toast.success("Nettstedet er opprettet")
       ref.current?.reset()
     }
   }, [state])
@@ -22,23 +22,23 @@ export function SiteForm() {
   return (
     <form ref={ref} action={action} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="name" className="text-xs">Name</Label>
-        <Input id="name" name="name" placeholder="My app" required maxLength={80} />
+        <Label htmlFor="name" className="text-xs">Navn</Label>
+        <Input id="name" name="name" placeholder="Min app" required maxLength={80} />
       </div>
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between">
-          <Label htmlFor="domain" className="text-xs">Domain</Label>
-          <span className="text-[11px] text-muted-foreground">Optional</span>
+          <Label htmlFor="domain" className="text-xs">Domene</Label>
+          <span className="text-[11px] text-muted-foreground">Valgfritt</span>
         </div>
-        <Input id="domain" name="domain" placeholder="myapp.com" />
+        <Input id="domain" name="domain" placeholder="minapp.no" />
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          When set, only browsers on this domain (and its subdomains) can send events with this key.
+          Når dette er fylt ut, godtas bare hendelser fra nettlesere på dette domenet (og underdomener) med denne nøkkelen.
         </p>
       </div>
       {state.error && <p className="text-xs text-destructive">{state.error}</p>}
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
-        Create site
+        Opprett nettsted
       </Button>
     </form>
   )

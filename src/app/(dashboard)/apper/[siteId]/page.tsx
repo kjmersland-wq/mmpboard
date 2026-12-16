@@ -19,7 +19,7 @@ import { formatMoney, formatSecondary, type MoneyDisplay } from "@/lib/money"
 import { formatCurrency, formatDay, formatNumber } from "@/lib/format"
 import { resolvePeriod, type SearchParams } from "@/lib/period"
 
-export default function AppPage({ params, searchParams }: PageProps<"/apps/[siteId]">) {
+export default function AppPage({ params, searchParams }: PageProps<"/apper/[siteId]">) {
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <AppDetail params={params} searchParams={searchParams} />
@@ -28,7 +28,7 @@ export default function AppPage({ params, searchParams }: PageProps<"/apps/[site
 }
 
 function SourceLabel({ source }: { source: string }) {
-  if (source === "Direct") return <span className="text-muted-foreground">Direct / none</span>
+  if (source === "Direct") return <span className="text-muted-foreground">Direkte / ukjent</span>
   if (!source.includes(".")) return <span>{source}</span>
   return (
     <span className="flex items-center gap-2">
@@ -59,7 +59,7 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
       <PageHeader
         eyebrow={
           <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeftIcon className="size-3.5" /> Overview
+            <ArrowLeftIcon className="size-3.5" /> Oversikt
           </Link>
         }
         title={
@@ -85,38 +85,38 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
 
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-          <KpiCard label="Pageviews" icon={<EyeIcon />} value={formatNumber(kpis.pageviews.value)} current={kpis.pageviews.value} previous={kpis.pageviews.previous} />
-          <KpiCard label="Unique visitors" icon={<UsersIcon />} value={formatNumber(kpis.visitors.value)} current={kpis.visitors.value} previous={kpis.visitors.previous} />
-          <KpiCard label="Clicks" icon={<MousePointerClickIcon />} value={formatNumber(kpis.clicks.value)} current={kpis.clicks.value} previous={kpis.clicks.previous} />
-          <KpiCard label="Revenue" icon={<WalletIcon />} value={money(kpis.revenue.value)} secondary={second(kpis.revenue.value)} current={kpis.revenue.value} previous={kpis.revenue.previous} />
-          <KpiCard label="MRR" icon={<RepeatIcon />} value={money(kpis.mrr.value)} secondary={second(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
+          <KpiCard label="Sidevisninger" icon={<EyeIcon />} value={formatNumber(kpis.pageviews.value)} current={kpis.pageviews.value} previous={kpis.pageviews.previous} />
+          <KpiCard label="Unike besøkende" icon={<UsersIcon />} value={formatNumber(kpis.visitors.value)} current={kpis.visitors.value} previous={kpis.visitors.previous} />
+          <KpiCard label="Klikk" icon={<MousePointerClickIcon />} value={formatNumber(kpis.clicks.value)} current={kpis.clicks.value} previous={kpis.clicks.previous} />
+          <KpiCard label="Inntekter" icon={<WalletIcon />} value={money(kpis.revenue.value)} secondary={second(kpis.revenue.value)} current={kpis.revenue.value} previous={kpis.revenue.previous} />
+          <KpiCard label="MRR (per måned)" icon={<RepeatIcon />} value={money(kpis.mrr.value)} secondary={second(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
         </div>
 
-        <Panel title="Traffic" description="Pageviews and unique visitors per day">
+        <Panel title="Trafikk" description="Sidevisninger og unike besøkende per dag">
           <TrendChart
             data={d.traffic}
             series={[
-              { key: "pageviews", name: "Pageviews", color: "var(--series-1)" },
-              { key: "visitors", name: "Unique visitors", color: "var(--series-2)" },
+              { key: "pageviews", name: "Sidevisninger", color: "var(--series-1)" },
+              { key: "visitors", name: "Unike besøkende", color: "var(--series-2)" },
             ]}
             height={300}
           />
         </Panel>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <Panel title="Top pages" description="Most viewed paths">
+          <Panel title="Mest besøkte sider" description="Sidene med flest visninger">
             <BarList
               rows={d.pages.map((p) => ({ key: p.path, label: <span className="font-mono text-[13px]">{p.path}</span>, value: p.pageviews, secondary: p.visitors }))}
-              valueLabel="Views"
-              secondaryLabel="Visitors"
+              valueLabel="Visninger"
+              secondaryLabel="Besøkende"
               color="var(--series-1)"
             />
           </Panel>
-          <Panel title="Sources" description="Where visitors come from">
+          <Panel title="Kilder" description="Hvor de besøkende kommer fra">
             <BarList
               rows={d.sources.map((s) => ({ key: s.source, label: <SourceLabel source={s.source} />, value: s.pageviews, secondary: s.visitors }))}
-              valueLabel="Views"
-              secondaryLabel="Visitors"
+              valueLabel="Visninger"
+              secondaryLabel="Besøkende"
               color="var(--series-3)"
             />
           </Panel>
@@ -127,19 +127,19 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
             <TrendChart
               data={d.revenueByDay}
               series={[
-                { key: "total", name: "Total", color: "var(--series-1)" },
-                { key: "subscription", name: "Subscriptions", color: "var(--series-3)" },
+                { key: "total", name: "Totalt", color: "var(--series-1)" },
+                { key: "subscription", name: "Abonnementer", color: "var(--series-3)" },
               ]}
               format={currency}
               height={260}
             />
           </Panel>
-          <Panel title="Revenue mix" description="Subscriptions vs one-time" className="lg:col-span-2">
+          <Panel title="Fordeling" description="Abonnementer og engangskjøp" className="lg:col-span-2">
             <RevenueSplit subscription={d.split.subscription} oneTime={d.split.oneTime} money={m} />
             <div className="mt-6 border-t pt-4">
-              <div className="mb-2 text-xs font-medium text-muted-foreground">By plan</div>
+              <div className="mb-2 text-xs font-medium text-muted-foreground">Per plan</div>
               {d.plans.length === 0 ? (
-                <p className="py-4 text-sm text-muted-foreground">No revenue in this period.</p>
+                <p className="py-4 text-sm text-muted-foreground">Ingen inntekter i denne perioden.</p>
               ) : (
                 <ul className="space-y-2.5">
                   {d.plans.map((p) => (
@@ -159,56 +159,56 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
 
         <div className="grid gap-6 lg:grid-cols-2">
           {d.plans.length > 0 && (
-            <Panel title="Revenue by plan" description={`${m.base}, split by type`}>
+            <Panel title="Inntekter per plan" description={`${m.base}, fordelt på type`}>
               <CategoryBarChart
                 data={d.plans}
                 categoryKey="plan"
                 series={[
-                  { key: "subscription", name: "Subscription", color: "var(--series-1)" },
-                  { key: "oneTime", name: "One-time", color: "var(--series-2)" },
+                  { key: "subscription", name: "Abonnement", color: "var(--series-1)" },
+                  { key: "oneTime", name: "Engangskjøp", color: "var(--series-2)" },
                 ]}
                 format={currency}
                 height={240}
               />
             </Panel>
           )}
-          <Panel title="Clicks & custom events" description="Most frequent interactions">
+          <Panel title="Klikk og hendelser" description="De vanligste handlingene"> 
             <BarList
               rows={d.events.map((e) => ({
                 key: `${e.type}:${e.name}`,
                 label: (
                   <span className="flex items-center gap-2">
-                    <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium uppercase">{e.type}</Badge>
+                    <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium uppercase">{e.type === "click" ? "klikk" : "hendelse"}</Badge>
                     <span className="truncate">{e.name}</span>
                   </span>
                 ),
                 value: e.total,
               }))}
-              valueLabel="Count"
+              valueLabel="Antall"
               color="var(--series-7)"
-              empty="No clicks or custom events in this period."
+              empty="Ingen klikk eller hendelser i denne perioden."
             />
           </Panel>
         </div>
 
         <Panel
-          title="Recent revenue entries"
+          title="Siste inntektsposter"
           action={
             <Button variant="ghost" size="sm" asChild>
-              <Link href={`/revenue?site=${site.id}`}>Manage</Link>
+              <Link href={`/inntekter?site=${site.id}`}>Administrer</Link>
             </Button>
           }
         >
           {d.recentRevenue.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No entries in this period.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">Ingen poster i denne perioden.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
+                  <TableHead>Dato</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-right">Beløp</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -217,7 +217,7 @@ async function AppDetail({ params, searchParams }: { params: Promise<{ siteId: s
                     <TableCell className="text-muted-foreground">{formatDay(r.date, "long")}</TableCell>
                     <TableCell>{r.planName ?? "—"}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="font-normal">{r.type === "subscription" ? "Subscription" : "One-time"}</Badge>
+                      <Badge variant="outline" className="font-normal">{r.type === "subscription" ? "Abonnement" : "Engangskjøp"}</Badge>
                     </TableCell>
                     <TableCell className="tabular text-right font-medium">{formatCurrency(r.amount, r.currency)}</TableCell>
                   </TableRow>
@@ -235,8 +235,8 @@ function RevenueSplit({ subscription, oneTime, money }: { subscription: number; 
   const total = subscription + oneTime
   const subPct = total ? (subscription / total) * 100 : 0
   const items = [
-    { label: "Subscriptions", value: subscription, pct: subPct, color: "var(--series-1)" },
-    { label: "One-time", value: oneTime, pct: total ? 100 - subPct : 0, color: "var(--series-2)" },
+    { label: "Abonnementer", value: subscription, pct: subPct, color: "var(--series-1)" },
+    { label: "Engangskjøp", value: oneTime, pct: total ? 100 - subPct : 0, color: "var(--series-2)" },
   ]
   return (
     <div>
@@ -253,7 +253,7 @@ function RevenueSplit({ subscription, oneTime, money }: { subscription: number; 
               {i.label}
             </div>
             <div className="tabular mt-1 text-sm font-medium">
-              {formatMoney(i.value, money)} <span className="font-normal text-muted-foreground">· {i.pct.toFixed(0)}%</span>
+              {formatMoney(i.value, money)} <span className="font-normal text-muted-foreground">· {i.pct.toFixed(0)}&nbsp;%</span>
             </div>
           </div>
         ))}

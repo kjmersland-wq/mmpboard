@@ -13,7 +13,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   if (!checkCredentials(email, password)) {
     // Slow down guessing a little.
     await new Promise((r) => setTimeout(r, 600))
-    return { error: "That email and password don't match." }
+    return { error: "Feil e-post eller passord." }
   }
 
   await startSession(email.trim().toLowerCase())
@@ -22,5 +22,5 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 
 export async function logout() {
   await endSession()
-  redirect("/login")
+  redirect("/logg-inn")
 }

@@ -16,19 +16,19 @@ export function DeleteSiteButton({ id, name }: { id: string; name: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive">
-          <Trash2Icon /> Delete
+          <Trash2Icon /> Slett
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete {name}?</DialogTitle>
+          <DialogTitle>Slette {name}?</DialogTitle>
           <DialogDescription>
-            This removes the site together with all of its tracked events and revenue entries. It can&apos;t be undone.
+            Dette sletter nettstedet sammen med alle registrerte hendelser og inntektsposter. Det kan ikke angres.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline">Cancel</Button>
+            <Button variant="outline">Avbryt</Button>
           </DialogClose>
           <Button
             variant="destructive"
@@ -37,12 +37,12 @@ export function DeleteSiteButton({ id, name }: { id: string; name: string }) {
               start(async () => {
                 await deleteSite(id)
                 setOpen(false)
-                toast(`${name} deleted`)
+                toast(`${name} er slettet`)
               })
             }
           >
             {pending && <Loader2Icon className="animate-spin" />}
-            Delete site
+            Slett nettsted
           </Button>
         </DialogFooter>
       </DialogContent>

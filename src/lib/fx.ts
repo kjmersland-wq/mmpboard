@@ -81,7 +81,12 @@ export function moneyDisplay(fx: Fx): MoneyDisplay {
 
 export function describeFx(fx: Fx) {
   const m = moneyDisplay(fx)
-  const pair = m.secondary && m.secondaryRate ? `1 ${fx.base} = ${m.secondaryRate.toFixed(2)} ${m.secondary}` : null
-  const src = fx.source === "ecb" ? `ECB rate${fx.date ? ` ${fx.date}` : ""}` : fx.source === "fixed" ? "fixed rate (FX_RATES)" : "approximate rate"
+  const pair = m.secondary && m.secondaryRate ? `1 ${fx.base} = ${m.secondaryRate.toFixed(2).replace(".", ",")} ${m.secondary}` : null
+  const src =
+    fx.source === "ecb"
+      ? `ECB-kurs${fx.date ? ` ${fx.date.split("-").reverse().join(".")}` : ""}`
+      : fx.source === "fixed"
+        ? "fast kurs (FX_RATES)"
+        : "omtrentlig kurs"
   return pair ? `${pair}, ${src}` : src
 }

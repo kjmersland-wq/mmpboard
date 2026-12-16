@@ -7,21 +7,22 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { capitalize, formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type ReportType = "traffic" | "revenue" | "monthly"
 
 const TYPES: { key: ReportType; title: string; description: string; icon: React.ReactNode }[] = [
-  { key: "traffic", title: "Traffic report", description: "Pageviews, unique visitors, clicks, top pages and sources.", icon: <BarChart3Icon /> },
-  { key: "revenue", title: "Revenue report", description: "Revenue, MRR, subscription mix, by app and by plan.", icon: <WalletIcon /> },
-  { key: "monthly", title: "Combined monthly", description: "Traffic and revenue for one calendar month.", icon: <CalendarRangeIcon /> },
+  { key: "traffic", title: "Trafikkrapport", description: "Sidevisninger, unike besøkende, klikk, mest besøkte sider og kilder.", icon: <BarChart3Icon /> },
+  { key: "revenue", title: "Inntektsrapport", description: "Inntekter, MRR, abonnementsandel, per app og per plan.", icon: <WalletIcon /> },
+  { key: "monthly", title: "Månedsrapport", description: "Trafikk og inntekter for én kalendermåned.", icon: <CalendarRangeIcon /> },
 ]
 
 const RANGES = [
-  { key: "7", label: "Last 7 days" },
-  { key: "30", label: "Last 30 days" },
-  { key: "90", label: "Last 90 days" },
-  { key: "custom", label: "Custom range" },
+  { key: "7", label: "Siste 7 dager" },
+  { key: "30", label: "Siste 30 dager" },
+  { key: "90", label: "Siste 90 dager" },
+  { key: "custom", label: "Egendefinert periode" },
 ]
 
 export function ReportBuilder({ sites }: { sites: { id: string; name: string }[] }) {
@@ -34,7 +35,7 @@ export function ReportBuilder({ sites }: { sites: { id: string; name: string }[]
   const [month, setMonth] = useState(format(subMonths(now, 1), "yyyy-MM"))
 
   const months = useMemo(
-    () => Array.from({ length: 18 }, (_, i) => subMonths(now, i)).map((d) => ({ value: format(d, "yyyy-MM"), label: format(d, "MMMM yyyy") })),
+    () => Array.from({ length: 18 }, (_, i) => subMonths(now, i)).map((d) => ({ value: format(d, "yyyy-MM"), label: capitalize(formatDate(d, "MMMM yyyy")) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
@@ -82,11 +83,11 @@ export function ReportBuilder({ sites }: { sites: { id: string; name: string }[]
       <div className="rounded-xl border bg-card p-5 shadow-xs">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
-            <Label className="text-xs">Apps</Label>
+            <Label className="text-xs">Apper</Label>
             <Select value={site} onValueChange={setSite}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All apps</SelectItem>
+                <SelectItem value="all">Alle apper</SelectItem>
                 {sites.map((s) => (
                   <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                 ))}
@@ -96,7 +97,7 @@ export function ReportBuilder({ sites }: { sites: { id: string; name: string }[]
 
           {type === "monthly" ? (
             <div className="space-y-1.5">
-              <Label className="text-xs">Month</Label>
+              <Label className="text-xs">Måned</Label>
               <Select value={month} onValueChange={setMonth}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -109,7 +110,7 @@ export function ReportBuilder({ sites }: { sites: { id: string; name: string }[]
           ) : (
             <>
               <div className="space-y-1.5">
-                <Label className="text-xs">Period</Label>
+                <Label className="text-xs">Periode</Label>
                 <Select value={range} onValueChange={setRange}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -122,11 +123,11 @@ export function ReportBuilder({ sites }: { sites: { id: string; name: string }[]
               {range === "custom" && (
                 <>
                   <div className="space-y-1.5">
-                    <Label className="text-xs">From</Label>
+                    <Label className="text-xs">Fra</Label>
                     <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs">To</Label>
+                    <Label className="text-xs">Til</Label>
                     <Input type="date" value={to} min={from} max={format(now, "yyyy-MM-dd")} onChange={(e) => setTo(e.target.value)} />
                   </div>
                 </>
@@ -138,12 +139,12 @@ export function ReportBuilder({ sites }: { sites: { id: string; name: string }[]
         <div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t pt-5">
           <Button variant="ghost" asChild disabled={invalid}>
             <a href={`${href}&inline=1`} target="_blank" rel="noreferrer">
-              <ExternalLinkIcon /> Preview
+              <ExternalLinkIcon /> Forhåndsvis
             </a>
           </Button>
           <Button asChild disabled={invalid}>
             <a href={href}>
-              <DownloadIcon /> Download PDF
+              <DownloadIcon /> Last ned PDF
             </a>
           </Button>
         </div>

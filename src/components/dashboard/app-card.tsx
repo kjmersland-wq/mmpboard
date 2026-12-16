@@ -10,14 +10,14 @@ import { Delta } from "./kpi-card"
 export function AppCard({ card, money, query }: { card: Overview["appCards"][number]; money: MoneyDisplay; query: string }) {
   const color = seriesVar(card.site.color)
   const stats = [
-    { label: "Visitors", value: formatNumber(card.visitors, { compact: true }) },
-    { label: "Clicks", value: formatNumber(card.clicks, { compact: true }) },
-    { label: "Revenue", value: formatMoney(card.revenue, money, { compact: true }) },
+    { label: "Besøkende", value: formatNumber(card.visitors, { compact: true }) },
+    { label: "Klikk", value: formatNumber(card.clicks, { compact: true }) },
+    { label: "Inntekter", value: formatMoney(card.revenue, money, { compact: true }) },
     { label: "MRR", value: formatMoney(card.mrr, money, { compact: true }) },
   ]
   return (
     <Link
-      href={`/apps/${card.site.id}${query}`}
+      href={`/apper/${card.site.id}${query}`}
       className="group block rounded-xl border bg-card p-5 shadow-xs transition-colors hover:border-foreground/15"
     >
       <div className="flex items-start justify-between gap-3">
@@ -35,7 +35,7 @@ export function AppCard({ card, money, query }: { card: Overview["appCards"][num
         <div>
           <div className="text-2xl font-semibold tracking-tight">{formatNumber(card.pageviews)}</div>
           <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-            Pageviews <Delta current={card.pageviews} previous={card.prevPageviews} />
+            Sidevisninger <Delta current={card.pageviews} previous={card.prevPageviews} />
           </div>
         </div>
         <div className="h-12 w-32">

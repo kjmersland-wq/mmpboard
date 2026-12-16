@@ -20,9 +20,9 @@ export default function OverviewPage({ searchParams }: PageProps<"/">) {
   return (
     <>
       <PageHeader
-        title="Overview"
+        title="Oversikt"
         description={
-          <Suspense fallback="All apps">
+          <Suspense fallback="Alle apper">
             <PeriodLabel searchParams={searchParams} />
           </Suspense>
         }
@@ -41,7 +41,7 @@ export default function OverviewPage({ searchParams }: PageProps<"/">) {
 
 async function PeriodLabel({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const period = resolvePeriod(await searchParams, await today())
-  return <>All apps · {period.label}</>
+  return <>Alle apper · {period.label}</>
 }
 
 async function OverviewContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -57,12 +57,12 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
   if (data.sites.length === 0) {
     return (
       <div className="rounded-xl border border-dashed bg-card px-6 py-16 text-center">
-        <h2 className="text-base font-semibold">Add your first app</h2>
+        <h2 className="text-base font-semibold">Legg til din første app</h2>
         <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted-foreground">
-          Create a site to get its tracking key, then add the snippet to your app. Numbers show up here as soon as events arrive.
+          Opprett et nettsted for å få sporingsnøkkelen, og legg sporingskoden inn i appen din. Tallene dukker opp her så snart de første hendelsene kommer inn.
         </p>
         <Button asChild className="mt-6">
-          <Link href="/sites">Add a site</Link>
+          <Link href="/nettsteder">Legg til nettsted</Link>
         </Button>
       </div>
     )
@@ -73,31 +73,31 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard label="Pageviews" icon={<EyeIcon />} value={formatNumber(kpis.pageviews.value)} current={kpis.pageviews.value} previous={kpis.pageviews.previous} />
-        <KpiCard label="Unique visitors" icon={<UsersIcon />} value={formatNumber(kpis.visitors.value)} current={kpis.visitors.value} previous={kpis.visitors.previous} />
-        <KpiCard label="Clicks" icon={<MousePointerClickIcon />} value={formatNumber(kpis.clicks.value)} current={kpis.clicks.value} previous={kpis.clicks.previous} />
+        <KpiCard label="Sidevisninger" icon={<EyeIcon />} value={formatNumber(kpis.pageviews.value)} current={kpis.pageviews.value} previous={kpis.pageviews.previous} />
+        <KpiCard label="Unike besøkende" icon={<UsersIcon />} value={formatNumber(kpis.visitors.value)} current={kpis.visitors.value} previous={kpis.visitors.previous} />
+        <KpiCard label="Klikk" icon={<MousePointerClickIcon />} value={formatNumber(kpis.clicks.value)} current={kpis.clicks.value} previous={kpis.clicks.previous} />
         <KpiCard
-          label="Revenue"
+          label="Inntekter"
           icon={<WalletIcon />}
           value={money(kpis.revenue.value)}
           secondary={second(kpis.revenue.value)}
           current={kpis.revenue.value}
           previous={kpis.revenue.previous}
-          hint={data.skippedCurrencies.length ? `No rate for ${data.skippedCurrencies.join(", ")}, not counted` : undefined}
+          hint={data.skippedCurrencies.length ? `Mangler kurs for ${data.skippedCurrencies.join(", ")}, ikke tatt med` : undefined}
         />
-        <KpiCard label="MRR" icon={<RepeatIcon />} value={money(kpis.mrr.value)} secondary={second(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
+        <KpiCard label="MRR (per måned)" icon={<RepeatIcon />} value={money(kpis.mrr.value)} secondary={second(kpis.mrr.value)} current={kpis.mrr.value} previous={kpis.mrr.previous} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-5">
-        <Panel title="Traffic" description="Pageviews per day, by app" className="xl:col-span-3">
+        <Panel title="Trafikk" description="Sidevisninger per dag, per app" className="xl:col-span-3">
           <TrendChart data={data.trafficByDay} series={siteSeries} fill={siteSeries.length === 1} />
         </Panel>
-        <Panel title="Revenue" description={`Cumulative, in ${m.base} · ${data.fxNote}`} className="xl:col-span-2">
+        <Panel title="Inntekter" description={`Akkumulert, i ${m.base} · ${data.fxNote}`} className="xl:col-span-2">
           <TrendChart
             data={data.revenueByDay}
             series={[
-              { key: "total", name: "Total", color: "var(--series-1)" },
-              { key: "subscription", name: "Subscriptions", color: "var(--series-3)" },
+              { key: "total", name: "Totalt", color: "var(--series-1)" },
+              { key: "subscription", name: "Abonnementer", color: "var(--series-3)" },
             ]}
             format={currencyFormat}
           />
@@ -106,8 +106,8 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 
       <div>
         <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold">Apps</h2>
-          <span className="text-xs text-muted-foreground">{data.sites.length} tracked</span>
+          <h2 className="text-sm font-semibold">Apper</h2>
+          <span className="text-xs text-muted-foreground">{data.sites.length} spores</span>
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.appCards.map((card) => (
@@ -117,11 +117,11 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
       </div>
 
       {data.sites.length > 1 && (
-        <Panel title="Revenue by app" description={`${period.label}, ${m.base}`}>
+        <Panel title="Inntekter per app" description={`${period.label}, ${m.base}`}>
           <CategoryBarChart
             data={data.revenueBySite.map((r) => ({ name: r.name, value: r.value, color: seriesVar(r.color) }))}
             categoryKey="name"
-            series={[{ key: "value", name: "Revenue", color: "var(--series-1)" }]}
+            series={[{ key: "value", name: "Inntekter", color: "var(--series-1)" }]}
             format={currencyFormat}
             height={200}
           />

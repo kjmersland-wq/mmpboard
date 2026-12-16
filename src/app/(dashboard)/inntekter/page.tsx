@@ -16,12 +16,12 @@ import { cn } from "@/lib/utils"
 import { DeleteRevenueButton } from "./delete-button"
 import { RevenueForm } from "./revenue-form"
 
-export const metadata: Metadata = { title: "Revenue" }
+export const metadata: Metadata = { title: "Inntekter" }
 
-export default function RevenuePage({ searchParams }: PageProps<"/revenue">) {
+export default function RevenuePage({ searchParams }: PageProps<"/inntekter">) {
   return (
     <>
-      <PageHeader title="Revenue" description="Add subscription and one-time payments by hand. They feed revenue, MRR and reports." />
+      <PageHeader title="Inntekter" description="Legg inn abonnementer og engangskjøp manuelt. De brukes i inntektstallene, MRR og rapportene." />
       <Suspense
         fallback={
           <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
@@ -43,17 +43,17 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
   const [sites, fetched, fx] = await Promise.all([db().listSites(), db().listRevenue({ siteId: siteFilter, limit: show + 1 }), getFx()])
   const hasMore = fetched.length > show
   const entries = fetched.slice(0, show)
-  const moreHref = `/revenue?${new URLSearchParams({ ...(siteFilter ? { site: siteFilter } : {}), show: String(show + 50) })}`
+  const moreHref = `/inntekter?${new URLSearchParams({ ...(siteFilter ? { site: siteFilter } : {}), show: String(show + 50) })}`
   const siteById = new Map(sites.map((s) => [s.id, s]))
   const { total } = sumRevenue(entries, fx)
   const m = moneyDisplay(fx)
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
-      <Panel title="New entry" className="lg:sticky lg:top-8">
+      <Panel title="Ny post" className="lg:sticky lg:top-8">
         {sites.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            <Link href="/sites" className="text-foreground underline underline-offset-4">Add a site</Link> first.
+            <Link href="/nettsteder" className="text-foreground underline underline-offset-4">Legg til et nettsted</Link> først.
           </p>
         ) : (
           <RevenueForm sites={sites.map((s) => ({ id: s.id, name: s.name }))} defaultCurrency={baseCurrency} defaultSiteId={siteFilter} />
@@ -61,13 +61,13 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
       </Panel>
 
       <Panel
-        title="Entries"
-        description={`Latest ${entries.length} entries · ${formatMoneyBoth(total, m)} · ${describeFx(fx)}`}
+        title="Poster"
+        description={`Siste ${entries.length} poster · ${formatMoneyBoth(total, m)} · ${describeFx(fx)}`}
       >
         <div className="mb-4 flex flex-wrap gap-1.5">
-          <FilterChip href="/revenue" active={!siteFilter}>All sites</FilterChip>
+          <FilterChip href="/inntekter" active={!siteFilter}>Alle nettsteder</FilterChip>
           {sites.map((s) => (
-            <FilterChip key={s.id} href={`/revenue?site=${s.id}`} active={siteFilter === s.id}>
+            <FilterChip key={s.id} href={`/inntekter?site=${s.id}`} active={siteFilter === s.id}>
               <span className="size-1.5 rounded-full" style={{ background: seriesVar(s.color) }} />
               {s.name}
             </FilterChip>
@@ -75,16 +75,16 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
         </div>
 
         {entries.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">No revenue entries yet.</p>
+          <p className="py-12 text-center text-sm text-muted-foreground">Ingen inntektsposter ennå.</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Site</TableHead>
+                <TableHead>Dato</TableHead>
+                <TableHead>Nettsted</TableHead>
                 <TableHead>Plan</TableHead>
                 <TableHead>Type</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">Beløp</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -97,12 +97,12 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
                     <TableCell>
                       <span className="flex items-center gap-2">
                         <span className="size-1.5 rounded-full" style={{ background: seriesVar(site?.color ?? 1) }} />
-                        {site?.name ?? "Unknown"}
+                        {site?.name ?? "Ukjent"}
                       </span>
                     </TableCell>
                     <TableCell>{e.planName ?? <span className="text-muted-foreground">—</span>}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="font-normal">{e.type === "subscription" ? "Subscription" : "One-time"}</Badge>
+                      <Badge variant="outline" className="font-normal">{e.type === "subscription" ? "Abonnement" : "Engangskjøp"}</Badge>
                     </TableCell>
                     <TableCell className="tabular text-right">
                       <div className="font-medium">{formatCurrency(e.amount, e.currency)}</div>
@@ -122,7 +122,7 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
         {hasMore && (
           <div className="mt-4 flex justify-center">
             <Link href={moreHref} scroll={false} className="text-xs font-medium text-muted-foreground hover:text-foreground">
-              Show more
+              Vis flere
             </Link>
           </div>
         )}

@@ -74,32 +74,32 @@ export async function POST(request: NextRequest) {
   if (BOT_RE.test(ua)) return json({ ok: true, ignored: "bot" }, 202)
 
   const raw = await request.text()
-  if (raw.length > 8_192) return json({ error: "Payload too large" }, 413)
+  if (raw.length > 8_192) return json({ error: "For stor forespørsel" }, 413)
 
   let body: unknown
   try {
     body = JSON.parse(raw)
   } catch {
-    return json({ error: "Invalid JSON" }, 400)
+    return json({ error: "Ugyldig JSON" }, 400)
   }
 
   const parsed = schema.safeParse(body)
   if (!parsed.success) {
-    return json({ error: "Invalid event", issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) }, 400)
+    return json({ error: "Ugyldig hendelse", issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) }, 400)
   }
   const input = parsed.data
 
   if (input.metadata && JSON.stringify(input.metadata).length > 4_096) {
-    return json({ error: "metadata is larger than 4 KB" }, 413)
+    return json({ error: "metadata er større enn 4 KB" }, 413)
   }
 
   const site = await db().getSiteByKey(input.site_key)
-  if (!site) return json({ error: "Unknown site_key" }, 404)
+  if (!site) return json({ error: "Ukjent site_key" }, 404)
 
   // When the site has a domain set, browser requests must come from it.
   const originHost = hostOf(request.headers.get("origin"))
   if (site.domain && originHost && originHost !== "localhost" && !sameSite(originHost, site.domain)) {
-    return json({ error: "Origin not allowed for this site_key" }, 403)
+    return json({ error: "Opprinnelsen er ikke tillatt for denne site_key" }, 403)
   }
 
   const { path, utmSource } = normalizePath(input.path)

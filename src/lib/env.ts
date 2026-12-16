@@ -73,9 +73,9 @@ export const isSupabaseConfigured = Boolean(env.supabaseUrl && env.supabaseServi
 export const supabaseConfigProblem: string | null = (() => {
   if (isSupabaseConfigured) return null
   if (urlCandidates.length && !env.supabaseUrl) {
-    return `${urlCandidates[0].name} is not a valid URL. It should look like https://your-project.supabase.co`
+    return `${urlCandidates[0].name} er ikke en gyldig adresse. Den skal se slik ut: https://dittprosjekt.supabase.co`
   }
-  if (env.supabaseUrl && !env.supabaseServiceKey) return "SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) is missing"
-  if (!env.supabaseUrl && env.supabaseServiceKey) return "SUPABASE_URL is missing"
+  if (env.supabaseUrl && !env.supabaseServiceKey) return "SUPABASE_SERVICE_ROLE_KEY (eller SUPABASE_SECRET_KEY) mangler"
+  if (!env.supabaseUrl && env.supabaseServiceKey) return "SUPABASE_URL mangler"
   return null
 })()

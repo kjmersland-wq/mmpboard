@@ -243,7 +243,7 @@ export async function getSiteDetail(site: Site, period: Period) {
   // Revenue by plan (base currency)
   const plans = new Map<string, { plan: string; subscription: number; oneTime: number; count: number }>()
   for (const e of periodRevenue) {
-    const key = e.planName || (e.type === "subscription" ? "Subscription" : "One-time")
+    const key = e.planName || (e.type === "subscription" ? "Abonnement" : "Engangskjøp")
     const p = plans.get(key) ?? { plan: key, subscription: 0, oneTime: 0, count: 0 }
     if (e.type === "subscription") p.subscription += inBase(e, fx)
     else p.oneTime += inBase(e, fx)

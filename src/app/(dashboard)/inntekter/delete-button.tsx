@@ -13,12 +13,12 @@ export function DeleteRevenueButton({ id }: { id: string }) {
       variant="ghost"
       size="icon"
       className="size-7 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100"
-      aria-label="Delete entry"
+      aria-label="Slett post"
       disabled={pending}
       onClick={() =>
         start(async () => {
           await deleteRevenue(id)
-          toast("Entry deleted")
+          toast("Posten er slettet")
         })
       }
     >
