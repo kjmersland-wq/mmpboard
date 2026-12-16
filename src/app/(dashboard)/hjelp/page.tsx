@@ -154,6 +154,13 @@ export default function HelpPage() {
               Koden er liten og lastes uten å gjøre siden tregere. Den registrerer en sidevisning hver gang en side åpnes, også når brukeren navigerer inne i en app uten å laste siden på nytt (single page apps).
             </p>
             <p>
+              <strong>Uten lagring:</strong> Som standard lagrer koden et tilfeldig nummer (<C>mmp_vid</C>) i nettleseren for å kjenne igjen gjentatte besøk. Legg til <C>data-storage=&quot;none&quot;</C> hvis ingenting skal lagres på enheten, for eksempel for å slippe samtykkebanner. Da kjennes besøkende igjen med en hash av IP og nettleser som byttes hver dag (selve IP-adressen lagres ikke), så samme person telles på nytt neste dag.
+            </p>
+            <Code>{`<script defer src="https://mmpboard.com/t.js" data-site="DIN_NETTSTEDSNØKKEL" data-storage="none"></script>`}</Code>
+            <p>
+              <strong>Lagringstid:</strong> Besøk, klikk og hendelser slettes automatisk når de er eldre enn 25 måneder. Inntektsdata slettes ikke.
+            </p>
+            <p>
               <strong>Domene:</strong> Fyller du ut domenet når du oppretter nettstedet, godtas bare besøk fra nettlesere på det domenet og underdomenene. Det hindrer andre i å sende falske tall med nøkkelen din. Lokal testing på <C>localhost</C> er alltid tillatt.
             </p>
             <p>

@@ -65,3 +65,10 @@ def upsert(table: str, rows: list[dict], on_conflict: str = "id", chunk: int = 5
 def update(table: str, match: dict[str, str], values: dict) -> None:
     q = urlencode({k: f"eq.{v}" for k, v in match.items()})
     _request("PATCH", f"{table}?{q}", values, {"Prefer": "return=minimal"})
+
+
+def delete(table: str, params: dict[str, str]) -> None:
+    """Deletes the rows matching the PostgREST filter params. An empty filter is refused."""
+    if not params:
+        raise ValueError("delete() needs a filter")
+    _request("DELETE", f"{table}?{urlencode(params)}", headers={"Prefer": "return=minimal"})
