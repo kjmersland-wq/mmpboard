@@ -2,6 +2,8 @@
  * <script defer src="https://mmpboard.com/t.js" data-site="YOUR_SITE_KEY"></script>
  * Custom events:  window.mmp("signup_completed", { plan: "pro" })
  * Click tracking: add data-mmp-click="Label" to any element (links to other sites are tracked automatically).
+ * No storage: add data-storage="none" to store nothing on the device; visitors are then counted
+ * with a daily rotating hash on the server instead.
  */
 (function () {
   var script = document.currentScript
@@ -9,8 +11,10 @@
   var siteKey = script.getAttribute("data-site")
   if (!siteKey) return
   var endpoint = script.getAttribute("data-api") || new URL("/api/track", script.src).href
+  var noStorage = script.getAttribute("data-storage") === "none"
 
   function visitorId() {
+    if (noStorage) return null
     try {
       var id = localStorage.getItem("mmp_vid")
       if (!id) {

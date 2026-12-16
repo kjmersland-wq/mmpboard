@@ -69,7 +69,13 @@ Create a site under **Sites & tracking** to get its `site_key`, then add the sni
 <script defer src="https://mmpboard.com/t.js" data-site="YOUR_SITE_KEY"></script>
 ```
 
-That records a pageview on every page load and on client-side navigation (SPA friendly). It also gives you:
+That records a pageview on every page load and on client-side navigation (SPA friendly). By default it stores a random visitor id (`mmp_vid`) in localStorage. Add `data-storage="none"` to store nothing on the device; the server then counts visitors with a daily rotating hash of IP and browser (the IP itself is never stored), so a returning visitor counts again on a new day:
+
+```html
+<script defer src="https://mmpboard.com/t.js" data-site="YOUR_SITE_KEY" data-storage="none"></script>
+```
+
+It also gives you:
 
 ```js
 // Custom events
