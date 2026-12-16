@@ -45,6 +45,7 @@ Subscription metrics (MRR, churn, ARPU, LTV, trials, failed payments), the MRR f
 
 - `mmp_analytics/` is the package (stdlib only, no dependencies): Polar client, Supabase REST client, sync, metrics.
 - `api/mmp/analytics.py` and `api/mmp/polar_sync.py` are Vercel Python functions (`BaseHTTPRequestHandler`). The Next.js app calls them server-side with a token derived from `AUTH_SECRET`; Vercel Cron calls the sync with `CRON_SECRET`.
+- `api/mmp/prune_events.py` runs daily from Vercel Cron and deletes tracked events (visits, clicks, custom events) older than 25 months (`mmp_analytics/retention.py`). Sites promise this retention in their privacy policies, so change both together.
 - Locally, run `python3 scripts/dev-python.py` next to `npm run dev` and set `PY_API_URL=http://127.0.0.1:5328`.
 
 Polar data is synced into `polar_products`, `polar_subscriptions` and `polar_orders`. Map each product to an app under *Nettsteder og sporing*; paid Polar orders of mapped products then appear as revenue (view `revenue_all`). The sync runs in the background when the dashboard is opened and the last sync is over an hour old, and daily via cron.

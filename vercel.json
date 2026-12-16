@@ -6,5 +6,8 @@
       "excludeFiles": "{node_modules/**,.next/**,src/**,public/**,scripts/**,supabase/**,**/__pycache__/**}"
     }
   },
-  "crons": [{ "path": "/api/mmp/polar_sync", "schedule": "0 4 * * *" }]
+  "crons": [
+    { "path": "/api/mmp/polar_sync", "schedule": "0 4 * * *" },
+    { "path": "/api/mmp/prune_events", "schedule": "30 4 * * *" }
+  ]
 }

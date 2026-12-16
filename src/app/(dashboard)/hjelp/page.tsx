@@ -158,6 +158,9 @@ export default function HelpPage() {
             </p>
             <Code>{`<script defer src="https://mmpboard.com/t.js" data-site="DIN_NETTSTEDSNØKKEL" data-storage="none"></script>`}</Code>
             <p>
+              <strong>Lagringstid:</strong> Besøk, klikk og hendelser slettes automatisk når de er eldre enn 25 måneder. Inntektsdata slettes ikke.
+            </p>
+            <p>
               <strong>Domene:</strong> Fyller du ut domenet når du oppretter nettstedet, godtas bare besøk fra nettlesere på det domenet og underdomenene. Det hindrer andre i å sende falske tall med nøkkelen din. Lokal testing på <C>localhost</C> er alltid tillatt.
             </p>
             <p>
